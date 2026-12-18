@@ -22,7 +22,10 @@ export const Alert = ({
   };
 
   return (
-    <div className={`flex items-start gap-3 p-3.5 rounded-lg border text-xs leading-relaxed ${variantStyles[variant]} ${className}`}>
+    <div
+      role={variant === 'danger' ? 'alert' : 'status'}
+      className={`flex items-start gap-3 p-3.5 rounded-lg border text-[13px] leading-relaxed ${variantStyles[variant]} ${className}`}
+    >
       {icons[variant]}
       <div className="flex-1">
         {title && <p className="font-semibold mb-0.5">{title}</p>}

@@ -14,12 +14,14 @@ if (!fs.existsSync(uploadDir)) {
 }
 
 // Allowed extensions
+// HTML and SVG are intentionally excluded: even when downloaded they are a
+// stored-XSS risk if opened from the application origin.
 const ALLOWED_EXTENSIONS = new Set([
-  '.js', '.jsx', '.ts', '.tsx', '.json', '.html', '.htm',
+  '.js', '.jsx', '.ts', '.tsx', '.json',
   '.css', '.scss', '.py', '.md', '.markdown', '.txt',
   '.sql', '.yaml', '.yml', '.xml', '.c', '.cpp', '.h',
   '.java', '.go', '.rs', '.php', '.rb',
-  '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.pdf'
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.pdf'
 ]);
 
 // Block sensitive configuration and executable filenames

@@ -1,10 +1,16 @@
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
+
+// In production a real secret is enforced at startup (see server.js). In
+// development use a strong random secret per process, never a public constant.
+const devFallbackSecret = crypto.randomBytes(32).toString('hex');
+
+export const getJwtSecret = () => process.env.JWT_SECRET || devFallbackSecret;
 
 export const generateToken = (userId) => {
-  const secret = process.env.JWT_SECRET || 'dev_secret_fallback_key_32_characters_minimum';
   const expiresIn = process.env.JWT_EXPIRES_IN || '7d';
 
-  return jwt.sign({ id: userId }, secret, { expiresIn });
+  return jwt.sign({ id: userId }, getJwtSecret(), { expiresIn });
 };
 
 export const setAuthCookie = (res, token) => {

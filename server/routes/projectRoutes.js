@@ -40,12 +40,12 @@ router.delete('/:projectId/share', checkProjectAccess('owner'), disablePublicSha
 router.post('/:projectId/members', checkProjectAccess('admin'), addMember);
 router.delete('/:projectId/members/:userId', checkProjectAccess('admin'), removeMember);
 
-// Notes nested routes
-router.get('/:projectId/notes', checkProjectAccess('viewer'), getProjectNotes);
+// Notes nested routes (private project content — members only)
+router.get('/:projectId/notes', checkProjectAccess('member'), getProjectNotes);
 router.post('/:projectId/notes', checkProjectAccess('member'), createNote);
 
-// Files nested routes
-router.get('/:projectId/files', checkProjectAccess('viewer'), getProjectFiles);
+// Files nested routes (private project content — members only)
+router.get('/:projectId/files', checkProjectAccess('member'), getProjectFiles);
 router.post(
   '/:projectId/files',
   checkProjectAccess('member'),
@@ -53,8 +53,8 @@ router.post(
   uploadFile
 );
 
-// Activity & Analytics
-router.get('/:projectId/activity', checkProjectAccess('viewer'), getProjectActivity);
-router.get('/:projectId/analytics', checkProjectAccess('viewer'), getProjectAnalytics);
+// Activity & Analytics (internal audit data — members only)
+router.get('/:projectId/activity', checkProjectAccess('member'), getProjectActivity);
+router.get('/:projectId/analytics', checkProjectAccess('member'), getProjectAnalytics);
 
 export default router;

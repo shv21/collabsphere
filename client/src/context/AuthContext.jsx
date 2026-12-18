@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { api, setAuthToken, getAuthToken } from '../services/api';
+import { api, setAuthToken, getAuthToken, UNAUTHORIZED_EVENT } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -35,6 +35,17 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
+
+  // Any API 401 clears the session immediately instead of waiting for a reload.
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setAuthToken(null);
+      setUser(null);
+      setLoading(false);
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+  }, []);
 
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password });

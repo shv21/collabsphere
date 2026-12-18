@@ -13,7 +13,9 @@ export const authRateLimiter = rateLimit({
 
 export const aiRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 40, // Limit each IP to 40 AI queries per window
+  max: 40, // Limit each user to 40 AI queries per window
+  // protect() runs before this limiter, so key by user when available.
+  keyGenerator: (req) => req.user?._id?.toString() || req.ip,
   standardHeaders: true,
   legacyHeaders: false,
   message: {

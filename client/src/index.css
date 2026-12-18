@@ -3,16 +3,39 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: dark;
+    --app-bg: #0c0e12;
+    --surface: #12161f;
+    --surface-raised: #181d28;
+    --border: #232936;
+    --accent: #6366f1;
+  }
+
   * {
-    border-color: #232936;
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
   
   body {
-    background-color: #0c0e12;
+    min-height: 100vh;
+    background-color: var(--app-bg);
+    background-image:
+      radial-gradient(1000px 520px at 50% -260px, rgba(99, 102, 241, 0.12), transparent 70%),
+      radial-gradient(700px 400px at 100% 100%, rgba(16, 185, 129, 0.04), transparent 70%);
+    background-attachment: fixed;
     color: #f1f5f9;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: rgba(99, 102, 241, 0.35);
+    color: #eef2ff;
   }
 
   code, pre, kbd {
@@ -48,6 +71,14 @@
     background-image: 
       linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
       linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .surface-panel {
+    @apply bg-[#12161f] border border-[#232936] rounded-xl shadow-card;
   }
 }
 

@@ -5,16 +5,15 @@ import {
   Files, 
   UserPlus, 
   UserMinus, 
-  Sparkles, 
-  Clock, 
-  User,
-  CheckCircle2,
-  FolderGit2
+  Sparkles,
+  FolderGit2,
+  Globe
 } from 'lucide-react';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Alert } from '../../components/common/Alert';
 import { Badge } from '../../components/common/Badge';
 import { api } from '../../services/api';
+import { PageHeader } from '../../components/common/PageHeader';
 
 export const ActivityTab = ({ projectId }) => {
   const [activities, setActivities] = useState([]);
@@ -62,6 +61,8 @@ export const ActivityTab = ({ projectId }) => {
         return <UserMinus className="w-3.5 h-3.5 text-rose-400" />;
       case 'readme_saved':
         return <Sparkles className="w-3.5 h-3.5 text-indigo-400" />;
+      case 'visibility_changed':
+        return <Globe className="w-3.5 h-3.5 text-sky-400" />;
       default:
         return <Activity className="w-3.5 h-3.5 text-slate-400" />;
     }
@@ -69,18 +70,11 @@ export const ActivityTab = ({ projectId }) => {
 
   return (
     <div className="space-y-6 max-w-4xl animate-fade-in">
-      {/* Header */}
-      <div className="bg-[#12161f] border border-[#232936] rounded-xl p-5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-indigo-600/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-            <Activity className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold text-slate-100">Project Activity & Contribution Audit</h2>
-            <p className="text-xs text-slate-400">Chronological history of recorded events and developer contributions</p>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Audit trail"
+        title="Activity & Contributions"
+        description="A chronological record of project events and genuine member contributions."
+      />
 
       {error && <Alert variant="danger">{error}</Alert>}
 

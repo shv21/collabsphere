@@ -3,8 +3,9 @@ import { Project } from '../models/Project.js';
 import { logActivity } from '../services/activityService.js';
 import { isValidObjectId } from '../utils/validators.js';
 
-// Helper to check user membership in note's project
-const verifyNoteProjectAccess = async (noteId, userId, allowViewer = false) => {
+// Helper to check user membership in a note's project.
+// Public "viewer" access intentionally does NOT grant access to private notes.
+const verifyNoteProjectAccess = async (noteId, userId) => {
   if (!isValidObjectId(noteId)) return null;
 
   const note = await Note.findById(noteId).populate('project');
@@ -18,7 +19,7 @@ const verifyNoteProjectAccess = async (noteId, userId, allowViewer = false) => {
     (m) => m.user && (m.user._id ? m.user._id.toString() === userIdStr : m.user.toString() === userIdStr)
   );
 
-  if (!isOwner && !isMember && !(allowViewer && project.isPublic)) return null;
+  if (!isOwner && !isMember) return null;
 
   return { note, project };
 };
@@ -82,7 +83,7 @@ export const createNote = async (req, res, next) => {
 export const getNoteById = async (req, res, next) => {
   try {
     const { noteId } = req.params;
-    const result = await verifyNoteProjectAccess(noteId, req.user._id, true);
+    const result = await verifyNoteProjectAccess(noteId, req.user._id);
 
     if (!result) {
       return res.status(404).json({

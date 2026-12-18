@@ -29,7 +29,10 @@ const validateEnvironment = () => {
   const warnings = [];
 
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
-    warnings.push('[Security Warning] JWT_SECRET is unset or shorter than 16 characters. A default fallback will be used in development.');
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('[Security] JWT_SECRET must be set to at least 16 characters in production.');
+    }
+    warnings.push('[Security Warning] JWT_SECRET is unset or shorter than 16 characters. A per-process random secret will be used in development.');
   }
 
   if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'your_gemini_api_key_here') {
@@ -42,6 +45,9 @@ const validateEnvironment = () => {
 validateEnvironment();
 
 const app = express();
+
+// Trust the deployment platform's reverse proxy so rate limiting uses the real client IP.
+app.set('trust proxy', 1);
 
 // Security HTTP headers
 app.use(
@@ -60,11 +66,12 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, postman)
+      // Allow requests with no origin (mobile apps, curl, postman) and the explicit allowlist.
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(null, true); // Allow dev access gracefully
+      // Reject unknown origins by omitting the CORS headers.
+      return callback(null, false);
     },
     credentials: true,
   })
@@ -75,9 +82,22 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 
-// Static file serving for uploads (safe, read-only, downloads)
+// Static file serving for uploads (read-only).
+// Images may render inline; every other file is forced to download so uploaded
+// content can never execute as HTML/SVG on this origin.
 const uploadsPath = path.resolve(__dirname, 'uploads');
-app.use('/uploads', express.static(uploadsPath));
+const INLINE_IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp']);
+app.use(
+  '/uploads',
+  express.static(uploadsPath, {
+    setHeaders: (res, filePath) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      if (!INLINE_IMAGE_EXTENSIONS.has(path.extname(filePath).toLowerCase())) {
+        res.setHeader('Content-Disposition', 'attachment');
+      }
+    },
+  })
+);
 
 // General API rate limiter
 app.use('/api', apiRateLimiter);

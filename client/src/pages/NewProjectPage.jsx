@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { FolderGit2, ArrowLeft, Lock, Globe, Plus } from 'lucide-react';
+import { ArrowLeft, Lock, Globe, Plus } from 'lucide-react';
 import { Input, Textarea } from '../components/common/Input';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
+import { PageHeader } from '../components/common/PageHeader';
 import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
 
@@ -62,15 +63,11 @@ export const NewProjectPage = () => {
       </Link>
 
       <div className="bg-[#12161f] border border-[#232936] rounded-xl p-6 sm:p-8 shadow-card">
-        <div className="flex items-center gap-3 pb-6 border-b border-[#1f2532] mb-6">
-          <div className="w-9 h-9 rounded-lg bg-indigo-600/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
-            <FolderGit2 className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-base font-semibold text-slate-100 tracking-tight">Create New Project</h1>
-            <p className="text-xs text-slate-400 mt-0.5">Set up a project workspace for collaboration</p>
-          </div>
-        </div>
+        <PageHeader
+          eyebrow="New workspace"
+          title="Create New Project"
+          description="Set up a focused workspace for notes, files, and AI-assisted documentation."
+        />
 
         {serverError && (
           <Alert variant="danger" className="mb-6">

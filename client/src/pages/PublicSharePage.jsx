@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Terminal, Globe, Calendar, FileText, ArrowLeft, Copy, Check } from 'lucide-react';
+import { Terminal, FileText, ArrowLeft, Copy, Check } from 'lucide-react';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Alert } from '../components/common/Alert';
 import { Badge } from '../components/common/Badge';
 import { MarkdownRenderer } from '../components/common/MarkdownRenderer';
 import { api } from '../services/api';
+import { useToast } from '../context/ToastContext';
+import { copyText } from '../utils/clipboard';
 
 export const PublicSharePage = () => {
   const { shareToken } = useParams();
@@ -13,6 +15,7 @@ export const PublicSharePage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const { error: toastError } = useToast();
 
   useEffect(() => {
     const fetchPublicProject = async () => {
@@ -33,10 +36,14 @@ export const PublicSharePage = () => {
     }
   }, [shareToken]);
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopyLink = async () => {
+    const didCopy = await copyText(window.location.href);
+    if (didCopy) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      toastError('Could not copy the link. Please select and copy it manually.');
+    }
   };
 
   if (loading) {

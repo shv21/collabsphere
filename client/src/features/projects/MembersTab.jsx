@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Users, UserPlus, Trash2, Shield, Mail, Check } from 'lucide-react';
+import { Users, UserPlus, Trash2, Mail } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { Badge } from '../../components/common/Badge';
 import { Modal } from '../../components/common/Modal';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { PageHeader } from '../../components/common/PageHeader';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../services/api';
 
@@ -15,6 +17,7 @@ export const MembersTab = ({ projectId, userRole, project, onProjectUpdated }) =
   const [inviteRole, setInviteRole] = useState('member');
   const [inviteLoading, setInviteLoading] = useState(false);
   const [removeLoading, setRemoveLoading] = useState(null);
+  const [pendingRemoval, setPendingRemoval] = useState(null);
 
   const canManageMembers = userRole === 'owner' || userRole === 'admin';
 
@@ -41,16 +44,16 @@ export const MembersTab = ({ projectId, userRole, project, onProjectUpdated }) =
     }
   };
 
-  const handleRemoveMember = async (memberUserId, memberEmail) => {
-    if (!window.confirm(`Are you sure you want to remove ${memberEmail || 'this member'} from the project?`)) {
-      return;
-    }
+  const handleRemoveMember = async () => {
+    if (!pendingRemoval) return;
+    const { id, email } = pendingRemoval;
 
     try {
-      setRemoveLoading(memberUserId);
-      await api.delete(`/projects/${projectId}/members/${memberUserId}`);
+      setRemoveLoading(id);
+      await api.delete(`/projects/${projectId}/members/${id}`);
       success('Member removed');
       if (onProjectUpdated) onProjectUpdated();
+      setPendingRemoval(null);
     } catch (err) {
       toastError(err.message || 'Failed to remove member');
     } finally {
@@ -67,28 +70,18 @@ export const MembersTab = ({ projectId, userRole, project, onProjectUpdated }) =
   return (
     <div className="space-y-6 max-w-4xl animate-fade-in">
       {/* Header Bar */}
-      <div className="bg-[#12161f] border border-[#232936] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-indigo-600/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-            <Users className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold text-slate-100">Project Members & Collaborators</h2>
-            <p className="text-xs text-slate-400">Manage developer access and permissions</p>
-          </div>
-        </div>
-
-        {canManageMembers && (
-          <Button
-            size="sm"
-            variant="primary"
-            icon={UserPlus}
-            onClick={() => setIsInviteModalOpen(true)}
-          >
-            Add Member
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        eyebrow="Access control"
+        title="Members & Collaborators"
+        description="Manage developer access, roles, and permissions for this workspace."
+        actions={
+          canManageMembers ? (
+            <Button size="sm" variant="primary" icon={UserPlus} onClick={() => setIsInviteModalOpen(true)}>
+              Add Member
+            </Button>
+          ) : null
+        }
+      />
 
       {/* Members Table */}
       <div className="bg-[#12161f] border border-[#232936] rounded-xl overflow-hidden">
@@ -138,8 +131,11 @@ export const MembersTab = ({ projectId, userRole, project, onProjectUpdated }) =
                       variant="danger"
                       className="p-1.5 h-7 w-7 text-xs"
                       title="Remove member"
+                      aria-label={`Remove ${memberUser?.name || 'member'} from project`}
                       isLoading={removeLoading === memberUser?._id}
-                      onClick={() => handleRemoveMember(memberUser?._id, memberUser?.email)}
+                      onClick={() =>
+                        setPendingRemoval({ id: memberUser?._id, email: memberUser?.email })
+                      }
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </Button>
@@ -170,8 +166,9 @@ export const MembersTab = ({ projectId, userRole, project, onProjectUpdated }) =
           />
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-300">Assign Role</label>
+            <label htmlFor="invite-role" className="text-[13px] font-medium text-slate-300">Assign Role</label>
             <select
+              id="invite-role"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value)}
               className="w-full bg-[#12161f] border border-[#262d3a] rounded-md px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
@@ -191,6 +188,16 @@ export const MembersTab = ({ projectId, userRole, project, onProjectUpdated }) =
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        isOpen={!!pendingRemoval}
+        onClose={() => setPendingRemoval(null)}
+        onConfirm={handleRemoveMember}
+        title="Remove member"
+        description={`Remove ${pendingRemoval?.email || 'this member'} from the project? They will lose access immediately.`}
+        confirmLabel="Remove member"
+        loading={!!removeLoading}
+      />
     </div>
   );
 };

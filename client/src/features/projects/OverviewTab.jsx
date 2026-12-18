@@ -9,9 +9,8 @@ import {
   Trash2, 
   Globe, 
   Lock, 
-  Check, 
-  Calendar,
-  AlertTriangle
+  Check,
+  ArrowUpRight
 } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
@@ -135,57 +134,42 @@ export const OverviewTab = ({ project, userRole, onProjectUpdated, onNavigateTab
 
         {/* Workspace Quick Metrics */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 text-xs">
-          <div
-            onClick={() => onNavigateTab('notes')}
-            className="p-3 bg-[#0e1218] border border-[#202736] rounded-lg hover:border-[#343e52] hover:-translate-y-0.5 hover:shadow-subtle cursor-pointer transition-all duration-150 ease-out active:translate-y-0 select-none"
-          >
-            <div className="flex items-center justify-between text-slate-400 mb-1">
-              <span>Notes</span>
-              <FileText className="w-3.5 h-3.5 text-indigo-400" />
-            </div>
-            <p className="text-lg font-semibold font-mono text-slate-100">
-              {project.notesCount ?? 0}
-            </p>
-          </div>
+          {[
+            { id: 'notes', label: 'Notes', value: project.notesCount ?? 0, icon: FileText, tone: 'text-indigo-300' },
+            { id: 'files', label: 'Files & Code', value: project.filesCount ?? 0, icon: Files, tone: 'text-emerald-300' },
+            { id: 'members', label: 'Members', value: project.members?.length || 1, icon: Users, tone: 'text-amber-300' },
+          ].map(({ id, label, value, icon: Icon, tone }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onNavigateTab(id)}
+              className="group p-3 text-left bg-[#0e1218] border border-[#202736] rounded-lg hover:border-indigo-500/40 hover:bg-[#111620] transition-all duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+            >
+              <div className="flex items-center justify-between text-slate-400 mb-1">
+                <span>{label}</span>
+                <Icon className={`w-3.5 h-3.5 ${tone}`} />
+              </div>
+              <div className="flex items-end justify-between gap-1">
+                <p className="text-lg font-semibold font-mono text-slate-100 leading-none">{value}</p>
+                <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-indigo-300 transition-colors" />
+              </div>
+            </button>
+          ))}
 
-          <div
-            onClick={() => onNavigateTab('files')}
-            className="p-3 bg-[#0e1218] border border-[#202736] rounded-lg hover:border-[#343e52] hover:-translate-y-0.5 hover:shadow-subtle cursor-pointer transition-all duration-150 ease-out active:translate-y-0 select-none"
-          >
-            <div className="flex items-center justify-between text-slate-400 mb-1">
-              <span>Files & Code</span>
-              <Files className="w-3.5 h-3.5 text-indigo-400" />
-            </div>
-            <p className="text-lg font-semibold font-mono text-slate-100">
-              {project.filesCount ?? 0}
-            </p>
-          </div>
-
-          <div
-            onClick={() => onNavigateTab('members')}
-            className="p-3 bg-[#0e1218] border border-[#202736] rounded-lg hover:border-[#343e52] hover:-translate-y-0.5 hover:shadow-subtle cursor-pointer transition-all duration-150 ease-out active:translate-y-0 select-none"
-          >
-            <div className="flex items-center justify-between text-slate-400 mb-1">
-              <span>Members</span>
-              <Users className="w-3.5 h-3.5 text-indigo-400" />
-            </div>
-            <p className="text-lg font-semibold font-mono text-slate-100">
-              {project.members?.length || 1}
-            </p>
-          </div>
-
-          <div
+          <button
+            type="button"
             onClick={() => onNavigateTab('ai')}
-            className="p-3 bg-[#0e1218] border border-[#202736] rounded-lg hover:border-[#343e52] hover:-translate-y-0.5 hover:shadow-subtle cursor-pointer transition-all duration-150 ease-out active:translate-y-0 select-none"
+            className="group p-3 text-left bg-[#0e1218] border border-[#202736] rounded-lg hover:border-indigo-500/40 hover:bg-[#111620] transition-all duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
           >
             <div className="flex items-center justify-between text-slate-400 mb-1">
               <span>AI Tools</span>
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+              <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
             </div>
-            <p className="text-xs font-mono text-indigo-300 mt-1.5">
-              README & Docs
-            </p>
-          </div>
+            <div className="flex items-end justify-between gap-1">
+              <p className="text-xs font-mono text-indigo-300 mt-1.5">README &amp; Docs</p>
+              <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-indigo-300 transition-colors" />
+            </div>
+          </button>
         </div>
       </div>
 

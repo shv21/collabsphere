@@ -8,12 +8,25 @@ export const Card = ({
   onClick,
   hoverable = false,
 }) => {
+  const interactive = typeof onClick === 'function';
+
+  const handleKeyDown = (event) => {
+    if (!interactive) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onClick(event);
+    }
+  };
+
   return (
     <div
       onClick={onClick}
-      className={`bg-[#12161f] border border-[#232936] rounded-xl overflow-hidden text-slate-200 transition-all duration-200 ease-out shadow-card ${
+      onKeyDown={handleKeyDown}
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      className={`bg-[#12161f] border border-[#232936] rounded-xl overflow-hidden text-slate-200 transition-all duration-200 ease-out shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0e12] ${
         hoverable
-          ? 'hover:border-[#384357] hover:bg-[#141924] hover:-translate-y-0.5 hover:shadow-cardHover active:translate-y-0 active:scale-[0.995] cursor-pointer'
+          ? 'hover:border-[#3b465c] hover:bg-[#151a24] hover:-translate-y-0.5 hover:shadow-cardHover active:translate-y-0 active:scale-[0.995] cursor-pointer'
           : ''
       } ${className}`}
     >

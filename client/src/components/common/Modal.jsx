@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
 export const Modal = ({
@@ -9,21 +9,72 @@ export const Modal = ({
   children,
   maxWidth = 'max-w-lg',
 }) => {
+  const dialogRef = useRef(null);
+  const previousFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const id = useId();
+  const titleId = `${id}-title`;
+  const descriptionId = `${id}-description`;
+
+  // Keep the latest callback without re-running the focus-management effect
+  // on every parent render (callers usually pass inline arrow functions).
   useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    previousFocusRef.current = document.activeElement;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const getFocusable = () =>
+      Array.from(
+        dialogRef.current?.querySelectorAll(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) || []
+      );
+
+    const focusFrame = requestAnimationFrame(() => {
+      const focusable = getFocusable();
+      (focusable[0] || dialogRef.current)?.focus?.();
+    });
+
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current?.();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
     };
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    }
+
+    window.addEventListener('keydown', handleKeyDown);
+
     return () => {
-      document.body.style.overflow = 'unset';
+      cancelAnimationFrame(focusFrame);
       window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = originalOverflow;
+      previousFocusRef.current?.focus?.();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -32,20 +83,32 @@ export const Modal = ({
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/75 backdrop-blur-[2px] transition-opacity animate-fade-in"
-        onClick={onClose}
+        onClick={() => onCloseRef.current?.()}
         aria-hidden="true"
       />
 
       {/* Modal Dialog */}
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        className={`relative w-full ${maxWidth} bg-[#12161f] border border-[#232936] rounded-xl shadow-elevated p-6 text-slate-100 z-10 transition-all animate-fade-in-scale`}
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
+        className={`relative w-full ${maxWidth} bg-[#12161f] border border-[#232936] rounded-xl shadow-elevated p-6 text-slate-100 z-10 transition-all animate-fade-in-scale focus:outline-none`}
       >
         <div className="flex items-start justify-between gap-4 mb-4 pb-3 border-b border-[#1f2532]">
           <div>
-            {title && <h2 className="text-base sm:text-lg font-semibold text-slate-100 leading-tight">{title}</h2>}
-            {description && <p className="text-xs text-slate-400 mt-1 leading-relaxed">{description}</p>}
+            {title && (
+              <h2 id={titleId} className="text-base sm:text-lg font-semibold text-slate-100 leading-tight">
+                {title}
+              </h2>
+            )}
+            {description && (
+              <p id={descriptionId} className="text-xs text-slate-400 mt-1 leading-relaxed">
+                {description}
+              </p>
+            )}
           </div>
           <button
             onClick={onClose}

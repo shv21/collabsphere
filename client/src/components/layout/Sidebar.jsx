@@ -20,8 +20,9 @@ export const Sidebar = ({
   activeTab, 
   onTabChange,
   onOpenShareModal,
+  allowedTabs,
 }) => {
-  const navItems = [
+  const allNavItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'notes', label: 'Notes', icon: FileText, count: project?.notesCount },
     { id: 'files', label: 'Files & Code', icon: Files, count: project?.filesCount },
@@ -29,6 +30,10 @@ export const Sidebar = ({
     { id: 'members', label: 'Members', icon: Users, count: project?.members?.length },
     { id: 'activity', label: 'Activity', icon: Activity },
   ];
+
+  const navItems = allowedTabs
+    ? allNavItems.filter((item) => allowedTabs.includes(item.id))
+    : allNavItems;
 
   const roleColors = {
     owner: 'primary',
@@ -97,13 +102,21 @@ export const Sidebar = ({
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => onTabChange(item.id)}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150 ease-out active:scale-[0.99] ${
+              aria-current={isActive ? 'page' : undefined}
+              className={`relative w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-150 ease-out active:scale-[0.99] ${
                 isActive
                   ? 'bg-indigo-600/15 text-indigo-300 border border-indigo-500/30 shadow-subtle'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-[#161c27] border border-transparent'
               }`}
             >
+              {isActive && (
+                <span
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-r bg-indigo-400"
+                  aria-hidden="true"
+                />
+              )}
               <div className="flex items-center gap-2.5">
                 <Icon className={`w-4 h-4 transition-colors ${isActive ? 'text-indigo-400' : 'text-slate-400'}`} />
                 <span>{item.label}</span>

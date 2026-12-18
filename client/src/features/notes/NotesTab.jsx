@@ -6,13 +6,9 @@ import {
   Trash2, 
   Edit3, 
   Save, 
-  Sparkles, 
-  Eye, 
-  Code2, 
+  Sparkles,
   Clock,
-  Check,
-  CheckCircle2,
-  AlertCircle
+  Check
 } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Input, Textarea } from '../../components/common/Input';
@@ -21,6 +17,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { MarkdownRenderer } from '../../components/common/MarkdownRenderer';
 import { Modal } from '../../components/common/Modal';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../services/api';
 
@@ -39,6 +36,9 @@ export const NotesTab = ({ projectId, userRole, project, onProjectUpdated }) => 
   const [editorTab, setEditorTab] = useState('write'); // 'write' | 'preview'
   const [saving, setSaving] = useState(false);
   const [lastSavedTime, setLastSavedTime] = useState(null);
+  const [isDirty, setIsDirty] = useState(false);
+  const [pendingNote, setPendingNote] = useState(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
 
   // AI Modal states
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
@@ -75,7 +75,28 @@ export const NotesTab = ({ projectId, userRole, project, onProjectUpdated }) => 
     setEditContent(note.content || '');
     setIsEditorMode(false);
     setEditorTab('preview');
+    setIsDirty(false);
+    setPendingNote(null);
   };
+
+  // Never silently throw away an unsaved draft when switching notes.
+  const handleSelectNote = (note) => {
+    if (selectedNote && isDirty && selectedNote._id !== note._id) {
+      setPendingNote(note);
+      return;
+    }
+    selectNote(note);
+  };
+
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const warnBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnBeforeUnload);
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload);
+  }, [isDirty]);
 
   const handleCreateNewNote = async () => {
     try {
@@ -113,6 +134,7 @@ export const NotesTab = ({ projectId, userRole, project, onProjectUpdated }) => 
       setSelectedNote(updated);
       setNotes((prev) => prev.map((n) => (n._id === updated._id ? updated : n)));
       setLastSavedTime(new Date());
+      setIsDirty(false);
       setIsEditorMode(false);
       setEditorTab('preview');
       success('Note saved');
@@ -124,9 +146,9 @@ export const NotesTab = ({ projectId, userRole, project, onProjectUpdated }) => 
     }
   };
 
-  const handleDeleteNote = async (noteId, e) => {
-    if (e) e.stopPropagation();
-    if (!window.confirm('Are you sure you want to delete this note?')) return;
+  const handleDeleteNote = async () => {
+    const noteId = pendingDeleteId;
+    if (!noteId) return;
 
     try {
       await api.delete(`/notes/${noteId}`);
@@ -137,10 +159,14 @@ export const NotesTab = ({ projectId, userRole, project, onProjectUpdated }) => 
           selectNote(remaining[0]);
         } else {
           setSelectedNote(null);
+          setEditTitle('');
+          setEditContent('');
+          setIsDirty(false);
         }
       }
       success('Note deleted');
       if (onProjectUpdated) onProjectUpdated();
+      setPendingDeleteId(null);
     } catch (err) {
       toastError(err.message || 'Failed to delete note');
     }
@@ -183,6 +209,7 @@ export const NotesTab = ({ projectId, userRole, project, onProjectUpdated }) => 
   const handleApplyAiChanges = () => {
     if (!aiResult) return;
     setEditContent(aiResult);
+    setIsDirty(true);
     setIsEditorMode(true);
     setEditorTab('write');
     setIsAiModalOpen(false);
@@ -238,8 +265,17 @@ export const NotesTab = ({ projectId, userRole, project, onProjectUpdated }) => 
               return (
                 <div
                   key={note._id}
-                  onClick={() => selectNote(note)}
-                  className={`group flex items-center justify-between p-2.5 rounded-lg text-xs cursor-pointer transition-colors border ${
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelectNote(note)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleSelectNote(note);
+                    }
+                  }}
+                  className={`group flex items-center justify-between p-2.5 rounded-lg text-xs cursor-pointer transition-colors border focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
                     isSelected
                       ? 'bg-indigo-600/15 border-indigo-500/30 text-indigo-200 font-medium'
                       : 'bg-[#131720] border-[#1d232f] hover:bg-[#181d28] text-slate-300'
@@ -254,9 +290,14 @@ export const NotesTab = ({ projectId, userRole, project, onProjectUpdated }) => 
 
                   {canEdit && (
                     <button
-                      onClick={(e) => handleDeleteNote(note._id, e)}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPendingDeleteId(note._id);
+                      }}
                       title="Delete note"
-                      className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-400 p-1 transition-opacity"
+                      aria-label={`Delete note ${note.title || 'Untitled'}`}
+                      className="text-slate-500 hover:text-rose-400 p-1 transition-colors focus:opacity-100 group-hover:opacity-100"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -279,7 +320,11 @@ export const NotesTab = ({ projectId, userRole, project, onProjectUpdated }) => 
                   <input
                     type="text"
                     value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
+                    onChange={(e) => {
+                      setEditTitle(e.target.value);
+                      setIsDirty(true);
+                    }}
+                    aria-label="Note title"
                     placeholder="Note title..."
                     className="w-full bg-[#0d1017] border border-[#273042] rounded-md px-3 py-1.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-indigo-500"
                   />
@@ -383,7 +428,11 @@ export const NotesTab = ({ projectId, userRole, project, onProjectUpdated }) => 
                 <div className="h-full flex flex-col">
                   <textarea
                     value={editContent}
-                    onChange={(e) => setEditContent(e.target.value)}
+                    onChange={(e) => {
+                      setEditContent(e.target.value);
+                      setIsDirty(true);
+                    }}
+                    aria-label="Note content"
                     placeholder="Write Markdown documentation here... Supports # Headers, `code`, **bold**, lists, and tables."
                     className="w-full flex-1 min-h-[420px] bg-[#0c0e13] border border-[#232936] rounded-lg p-4 font-mono text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 leading-relaxed resize-none"
                   />
@@ -470,6 +519,26 @@ export const NotesTab = ({ projectId, userRole, project, onProjectUpdated }) => 
           )}
         </div>
       </Modal>
+
+      <ConfirmDialog
+        isOpen={!!pendingNote}
+        onClose={() => setPendingNote(null)}
+        onConfirm={() => selectNote(pendingNote)}
+        title="Discard unsaved changes?"
+        description={`Your edits to "${selectedNote?.title || 'this note'}" have not been saved. Switching notes will discard them.`}
+        confirmLabel="Discard changes"
+        cancelLabel="Keep editing"
+        variant="danger"
+      />
+
+      <ConfirmDialog
+        isOpen={!!pendingDeleteId}
+        onClose={() => setPendingDeleteId(null)}
+        onConfirm={handleDeleteNote}
+        title="Delete note"
+        description="This note will be permanently removed from the project."
+        confirmLabel="Delete note"
+      />
     </div>
   );
 };

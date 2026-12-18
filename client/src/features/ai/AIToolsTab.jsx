@@ -1,15 +1,12 @@
 import React, { useState } from 'react';
 import { 
-  Sparkles, 
-  FileText, 
-  Code2, 
-  Download, 
-  Copy, 
-  Check, 
-  Save, 
-  RefreshCw,
-  Sliders,
-  AlertCircle
+  Sparkles,
+  FileText,
+  Download,
+  Copy,
+  Check,
+  Save,
+  Sliders
 } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Input, Textarea } from '../../components/common/Input';
@@ -19,6 +16,8 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { MarkdownRenderer } from '../../components/common/MarkdownRenderer';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../services/api';
+import { copyText } from '../../utils/clipboard';
+import { PageHeader } from '../../components/common/PageHeader';
 
 export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
   const { success, error: toastError } = useToast();
@@ -28,9 +27,9 @@ export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
   // README Generator Form State
   const [readmeName, setReadmeName] = useState(project.name || '');
   const [readmeDesc, setReadmeDesc] = useState(project.description || '');
-  const [features, setFeatures] = useState('Lightweight project workspaces, Markdown notes with AI assist, file uploads with code syntax preview, team collaboration');
-  const [techStack, setTechStack] = useState('Node.js, Express, React, Vite, Tailwind CSS, MongoDB, Google Gemini AI');
-  const [installSteps, setInstallSteps] = useState('npm install in client and server, configure .env, run npm run dev');
+  const [features, setFeatures] = useState('');
+  const [techStack, setTechStack] = useState('');
+  const [installSteps, setInstallSteps] = useState('');
   const [codeContext, setCodeContext] = useState('');
 
   // Results
@@ -106,11 +105,25 @@ export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
     success('Downloaded README.md');
   };
 
-  const handleCopyReadme = () => {
+  const handleCopyReadme = async () => {
     if (!generatedReadme) return;
-    navigator.clipboard.writeText(generatedReadme);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const didCopy = await copyText(generatedReadme);
+    if (didCopy) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      toastError('Could not copy to clipboard.');
+    }
+  };
+
+  const handleCopyDocs = async () => {
+    const didCopy = await copyText(generatedDocs);
+    if (didCopy) {
+      setDocCopied(true);
+      setTimeout(() => setDocCopied(false), 2000);
+    } else {
+      toastError('Could not copy to clipboard.');
+    }
   };
 
   // Generate Code Documentation
@@ -138,37 +151,35 @@ export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
 
   return (
     <div className="space-y-6 max-w-5xl animate-fade-in">
-      {/* Tool Selector Header */}
-      <div className="bg-[#12161f] border border-[#232936] rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-            <Sparkles className="w-4 h-4" />
+      <PageHeader
+        eyebrow="Gemini toolkit"
+        title="Developer AI Tools"
+        description="Generate structured READMEs and professional documentation from your project context."
+        actions={
+          <div className="flex items-center bg-[#181d28] border border-[#273042] rounded-lg p-0.5 text-[12px]">
+            <button
+              type="button"
+              onClick={() => setActiveTool('readme')}
+              aria-pressed={activeTool === 'readme'}
+              className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
+                activeTool === 'readme' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              README Generator
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTool('docs')}
+              aria-pressed={activeTool === 'docs'}
+              className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
+                activeTool === 'docs' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Code Documenter
+            </button>
           </div>
-          <div>
-            <h2 className="text-sm font-semibold text-slate-100">Gemini Developer AI Toolkit</h2>
-            <p className="text-xs text-slate-400">Generate structured READMEs, technical documentation, and code explanations.</p>
-          </div>
-        </div>
-
-        <div className="flex items-center bg-[#181d28] border border-[#273042] rounded-lg p-0.5 text-xs">
-          <button
-            onClick={() => setActiveTool('readme')}
-            className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
-              activeTool === 'readme' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            README Generator
-          </button>
-          <button
-            onClick={() => setActiveTool('docs')}
-            className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
-              activeTool === 'docs' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Code Documenter
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {apiError && (
         <Alert variant="danger">
@@ -370,11 +381,7 @@ export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => {
-                    navigator.clipboard.writeText(generatedDocs);
-                    setDocCopied(true);
-                    setTimeout(() => setDocCopied(false), 2000);
-                  }}
+                  onClick={handleCopyDocs}
                 >
                   {docCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{docCopied ? 'Copied' : 'Copy'}</span>

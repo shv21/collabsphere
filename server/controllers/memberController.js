@@ -112,6 +112,14 @@ export const removeMember = async (req, res, next) => {
       });
     }
 
+    // A user cannot remove themselves through the API.
+    if (userId === req.user._id.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot remove yourself from the project.',
+      });
+    }
+
     const memberIndex = project.members.findIndex(
       (m) => m.user && (m.user._id ? m.user._id.toString() === userId : m.user.toString() === userId)
     );

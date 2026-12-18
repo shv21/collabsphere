@@ -26,6 +26,7 @@ const activitySchema = new mongoose.Schema(
         'file_uploaded',
         'file_deleted',
         'readme_saved',
+        'visibility_changed',
       ],
     },
     message: {

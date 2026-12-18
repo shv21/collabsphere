@@ -1,28 +1,25 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
-  Upload, 
-  Files, 
-  Trash2, 
-  Download, 
-  Eye, 
-  Sparkles, 
-  FileCode, 
-  FileText, 
-  Image as ImageIcon, 
-  Check, 
-  AlertCircle,
-  Copy,
-  Clock,
-  User
+  Upload,
+  Files,
+  Trash2,
+  Download,
+  Sparkles,
+  FileCode,
+  FileText,
+  Image as ImageIcon,
+  Copy
 } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
 import { Alert } from '../../components/common/Alert';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { MarkdownRenderer } from '../../components/common/MarkdownRenderer';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../services/api';
+import { copyText } from '../../utils/clipboard';
 
 export const FilesTab = ({ projectId, userRole, onProjectUpdated }) => {
   const { success, error: toastError } = useToast();
@@ -34,6 +31,8 @@ export const FilesTab = ({ projectId, userRole, onProjectUpdated }) => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [fileContent, setFileContent] = useState('');
   const [contentLoading, setContentLoading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
 
   // AI Explain Code Modal
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
@@ -80,13 +79,12 @@ export const FilesTab = ({ projectId, userRole, onProjectUpdated }) => {
     }
   };
 
-  const handleFileUpload = async (e) => {
-    const file = e.target.files?.[0];
+  const uploadFileObject = async (file) => {
     if (!file) return;
 
-    // Check size limit client-side first (10MB)
+    // Mirror the server-side default limit (MAX_FILE_SIZE_MB) client-side.
     if (file.size > 10 * 1024 * 1024) {
-      toastError('File size exceeds maximum allowed limit of 10MB');
+      toastError('File size exceeds the maximum allowed limit of 10MB');
       return;
     }
 
@@ -109,9 +107,18 @@ export const FilesTab = ({ projectId, userRole, onProjectUpdated }) => {
     }
   };
 
-  const handleDeleteFile = async (fileId, e) => {
-    if (e) e.stopPropagation();
-    if (!window.confirm('Are you sure you want to delete this file?')) return;
+  const handleFileUpload = (e) => uploadFileObject(e.target.files?.[0]);
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (!canUpload) return;
+    uploadFileObject(e.dataTransfer?.files?.[0]);
+  };
+
+  const handleDeleteFile = async () => {
+    const fileId = pendingDeleteId;
+    if (!fileId) return;
 
     try {
       await api.delete(`/files/${fileId}`);
@@ -127,8 +134,18 @@ export const FilesTab = ({ projectId, userRole, onProjectUpdated }) => {
       }
       success('File deleted');
       if (onProjectUpdated) onProjectUpdated();
+      setPendingDeleteId(null);
     } catch (err) {
       toastError(err.message || 'Failed to delete file');
+    }
+  };
+
+  const handleCopyContent = async () => {
+    const didCopy = await copyText(fileContent);
+    if (didCopy) {
+      success('Code copied to clipboard');
+    } else {
+      toastError('Could not copy to clipboard.');
     }
   };
 
@@ -166,7 +183,17 @@ export const FilesTab = ({ projectId, userRole, onProjectUpdated }) => {
   return (
     <div className="flex flex-col lg:flex-row gap-6 h-full min-h-[600px] animate-fade-in">
       {/* Left Column: Files Explorer */}
-      <div className="w-full lg:w-80 flex flex-col gap-3 bg-[#10141c] border border-[#202734] rounded-xl p-4 shrink-0">
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (canUpload) setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+        className={`w-full lg:w-80 flex flex-col gap-3 bg-[#10141c] rounded-xl p-4 shrink-0 transition-colors ${
+          isDragging ? 'border border-indigo-500/60 bg-indigo-950/20' : 'border border-[#202734]'
+        }`}
+      >
         <div className="flex items-center justify-between pb-3 border-b border-[#1d232e]">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
             <Files className="w-4 h-4 text-indigo-400" />
@@ -181,6 +208,8 @@ export const FilesTab = ({ projectId, userRole, onProjectUpdated }) => {
                 type="file"
                 className="hidden"
                 onChange={handleFileUpload}
+                aria-label="Upload project file"
+                accept=".js,.jsx,.ts,.tsx,.json,.css,.scss,.py,.md,.markdown,.txt,.sql,.yaml,.yml,.xml,.c,.cpp,.h,.java,.go,.rs,.php,.rb,.png,.jpg,.jpeg,.gif,.webp,.pdf"
               />
               <Button
                 size="sm"
@@ -211,8 +240,17 @@ export const FilesTab = ({ projectId, userRole, onProjectUpdated }) => {
               return (
                 <div
                   key={file._id}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
                   onClick={() => handleSelectFile(file)}
-                  className={`group flex items-center justify-between p-2.5 rounded-lg text-xs cursor-pointer transition-colors border ${
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleSelectFile(file);
+                    }
+                  }}
+                  className={`group flex items-center justify-between p-2.5 rounded-lg text-xs cursor-pointer transition-colors border focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
                     isSelected
                       ? 'bg-indigo-600/15 border-indigo-500/30 text-indigo-200'
                       : 'bg-[#131720] border-[#1d232f] hover:bg-[#181d28] text-slate-300'
@@ -237,9 +275,14 @@ export const FilesTab = ({ projectId, userRole, onProjectUpdated }) => {
 
                   {canUpload && (
                     <button
-                      onClick={(e) => handleDeleteFile(file._id, e)}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPendingDeleteId(file._id);
+                      }}
                       title="Delete file"
-                      className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-400 p-1 transition-opacity"
+                      aria-label={`Delete ${file.originalName}`}
+                      className="text-slate-500 hover:text-rose-400 p-1 transition-colors focus:opacity-100 group-hover:opacity-100"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -318,10 +361,8 @@ export const FilesTab = ({ projectId, userRole, onProjectUpdated }) => {
                   <div className="px-3.5 py-1.5 bg-[#141822] border-b border-[#1f2532] text-[11px] text-slate-400 font-mono flex items-center justify-between">
                     <span>Preview ({selectedFile.originalName})</span>
                     <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(fileContent);
-                        success('Code copied to clipboard');
-                      }}
+                      onClick={handleCopyContent}
+                      aria-label="Copy file contents to clipboard"
                       className="hover:text-slate-200 transition-colors flex items-center gap-1"
                     >
                       <Copy className="w-3 h-3" />
@@ -396,6 +437,15 @@ export const FilesTab = ({ projectId, userRole, onProjectUpdated }) => {
           )}
         </div>
       </Modal>
+
+      <ConfirmDialog
+        isOpen={!!pendingDeleteId}
+        onClose={() => setPendingDeleteId(null)}
+        onConfirm={handleDeleteFile}
+        title="Delete file"
+        description="This file will be permanently removed from storage and the project."
+        confirmLabel="Delete file"
+      />
     </div>
   );
 };

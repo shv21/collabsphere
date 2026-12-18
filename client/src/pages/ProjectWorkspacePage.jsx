@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Sidebar } from '../components/layout/Sidebar';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Alert } from '../components/common/Alert';
@@ -8,7 +8,8 @@ import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
-import { Copy, Check, Share2, Trash2, Globe, Lock } from 'lucide-react';
+import { copyText } from '../utils/clipboard';
+import { Copy, Check, Globe, Lock } from 'lucide-react';
 
 // Tab subcomponents
 import { OverviewTab } from '../features/projects/OverviewTab';
@@ -21,11 +22,28 @@ import { ActivityTab } from '../features/activity/ActivityTab';
 export const ProjectWorkspacePage = () => {
   const { projectId } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { success, error: toastError } = useToast();
+
+  const ALL_TABS = ['overview', 'notes', 'files', 'ai', 'members', 'activity'];
+  const requestedTab = searchParams.get('tab') || 'overview';
+  // Viewers only get the sanitized project overview; private tabs are hidden.
+  const activeTab =
+    userRole === 'viewer'
+      ? 'overview'
+      : ALL_TABS.includes(requestedTab)
+      ? requestedTab
+      : 'overview';
+
+  const setActiveTab = (tab) => {
+    const next = new URLSearchParams(searchParams);
+    if (tab === 'overview') next.delete('tab');
+    else next.set('tab', tab);
+    setSearchParams(next, { replace: true });
+  };
 
   const [project, setProject] = useState(null);
   const [userRole, setUserRole] = useState(null);
-  const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -85,11 +103,15 @@ export const ProjectWorkspacePage = () => {
     ? `${window.location.origin}/share/${project.shareToken}`
     : '';
 
-  const handleCopyShareLink = () => {
+  const handleCopyShareLink = async () => {
     if (!shareUrl) return;
-    navigator.clipboard.writeText(shareUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const didCopy = await copyText(shareUrl);
+    if (didCopy) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      toastError('Could not copy the link. Please select and copy it manually.');
+    }
   };
 
   if (loading) {
@@ -117,6 +139,7 @@ export const ProjectWorkspacePage = () => {
         userRole={userRole}
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        allowedTabs={userRole === 'viewer' ? ['overview'] : undefined}
         onOpenShareModal={() => setIsShareModalOpen(true)}
       />
 

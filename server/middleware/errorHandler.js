@@ -26,7 +26,8 @@ export const errorHandler = (err, req, res, next) => {
   if (err.name === 'MulterError') {
     statusCode = 400;
     if (err.code === 'LIMIT_FILE_SIZE') {
-      message = 'Uploaded file exceeds the maximum allowed size limit (10MB).';
+      const maxMb = parseInt(process.env.MAX_FILE_SIZE_MB || '10', 10);
+      message = `Uploaded file exceeds the maximum allowed size limit (${maxMb}MB).`;
     } else {
       message = `Upload error: ${err.message}`;
     }

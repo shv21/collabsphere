@@ -3,10 +3,16 @@ import path from 'path';
 import { File } from '../models/File.js';
 import { Project } from '../models/Project.js';
 import { logActivity } from '../services/activityService.js';
-import { isValidObjectId, isAllowedCodeFile, isAllowedImageFile } from '../utils/validators.js';
+import {
+  isValidObjectId,
+  isAllowedCodeFile,
+  isAllowedImageFile,
+  getMimeTypeForExtension,
+} from '../utils/validators.js';
 
-// Helper to check user membership in file's project
-const verifyFileProjectAccess = async (fileId, userId, allowViewer = false) => {
+// Helper to check user membership in a file's project.
+// Public "viewer" access intentionally does NOT grant access to private files.
+const verifyFileProjectAccess = async (fileId, userId) => {
   if (!isValidObjectId(fileId)) return null;
 
   const file = await File.findById(fileId).populate('project');
@@ -20,7 +26,7 @@ const verifyFileProjectAccess = async (fileId, userId, allowViewer = false) => {
     (m) => m.user && (m.user._id ? m.user._id.toString() === userIdStr : m.user.toString() === userIdStr)
   );
 
-  if (!isOwner && !isMember && !(allowViewer && project.isPublic)) return null;
+  if (!isOwner && !isMember) return null;
 
   return { file, project };
 };
@@ -58,17 +64,19 @@ export const uploadFile = async (req, res, next) => {
       });
     }
 
-    const { originalname, filename, mimetype, size, path: filePath } = req.file;
+    const { originalname, filename, size, path: filePath } = req.file;
     const ext = path.extname(originalname).toLowerCase();
     const isText = isAllowedCodeFile(ext);
     const isImage = isAllowedImageFile(ext);
+    // Never trust the client-provided mimetype — derive it from the validated extension.
+    const mimeType = getMimeTypeForExtension(ext);
 
     const fileDoc = await File.create({
       project: projectId,
       uploader: req.user._id,
       originalName: originalname,
       storedName: filename,
-      mimeType: mimetype,
+      mimeType,
       size,
       path: filePath,
       url: `/uploads/${filename}`,
@@ -110,7 +118,7 @@ export const uploadFile = async (req, res, next) => {
 export const getFileById = async (req, res, next) => {
   try {
     const { fileId } = req.params;
-    const result = await verifyFileProjectAccess(fileId, req.user._id, true);
+    const result = await verifyFileProjectAccess(fileId, req.user._id);
 
     if (!result) {
       return res.status(404).json({
@@ -151,7 +159,7 @@ export const getFileById = async (req, res, next) => {
 export const downloadFile = async (req, res, next) => {
   try {
     const { fileId } = req.params;
-    const result = await verifyFileProjectAccess(fileId, req.user._id, true);
+    const result = await verifyFileProjectAccess(fileId, req.user._id);
 
     if (!result) {
       return res.status(404).json({
