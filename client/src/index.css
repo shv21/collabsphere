@@ -5,11 +5,13 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --app-bg: #0c0e12;
-    --surface: #12161f;
-    --surface-raised: #181d28;
-    --border: #232936;
+    --app-bg: #06080d;
+    --surface: #0d121c;
+    --surface-raised: #121826;
+    --border: #1d2637;
+    --border-strong: #2c3850;
     --accent: #6366f1;
+    --accent-soft: #818cf8;
   }
 
   * {
@@ -19,18 +21,15 @@
   html {
     scroll-behavior: smooth;
   }
-  
+
   body {
     min-height: 100vh;
     background-color: var(--app-bg);
-    background-image:
-      radial-gradient(1000px 520px at 50% -260px, rgba(99, 102, 241, 0.12), transparent 70%),
-      radial-gradient(700px 400px at 100% 100%, rgba(16, 185, 129, 0.04), transparent 70%);
-    background-attachment: fixed;
-    color: #f1f5f9;
+    color: #e6ebf5;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {
@@ -39,46 +38,89 @@
   }
 
   code, pre, kbd {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
 
-  /* Custom scrollbar for clean developer look */
+  /* Slim, unobtrusive scrollbars */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #0f1217;
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #232936;
-    border-radius: 3px;
+    background: #232d40;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #333d4e;
+    background: #34425c;
+    border: 2px solid transparent;
+    background-clip: padding-box;
   }
 
   /* Accessible keyboard focus standard across all interactive elements */
   :focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px #0c0e12, 0 0 0 4px rgba(99, 102, 241, 0.5);
+    box-shadow: 0 0 0 2px var(--app-bg), 0 0 0 4px rgba(129, 140, 248, 0.65);
   }
 }
 
 @layer utilities {
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   .bg-grid-pattern {
-    background-size: 24px 24px;
-    background-image: 
-      linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 44px 44px;
+    background-image:
+      linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+    mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 40%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 40%, transparent 100%);
+  }
+
+  .bg-mesh {
+    background-image:
+      radial-gradient(900px 480px at 12% -12%, rgba(99, 102, 241, 0.16), transparent 65%),
+      radial-gradient(760px 420px at 88% -8%, rgba(168, 85, 247, 0.11), transparent 65%),
+      radial-gradient(700px 420px at 96% 100%, rgba(34, 211, 238, 0.06), transparent 65%);
   }
 
   .text-balance {
     text-wrap: balance;
   }
 
+  .gradient-text {
+    background-image: linear-gradient(100deg, #e0e7ff 0%, #a5b4fc 45%, #67e8f9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
   .surface-panel {
-    @apply bg-[#12161f] border border-[#232936] rounded-xl shadow-card;
+    @apply rounded-2xl border border-line bg-ink-850/90 shadow-card;
+  }
+
+  .glass-panel {
+    @apply rounded-2xl border border-white/[0.06] bg-ink-850/70 backdrop-blur-xl shadow-card;
+  }
+
+  .shimmer {
+    background-image: linear-gradient(
+      90deg,
+      rgba(148, 163, 184, 0.06) 0px,
+      rgba(148, 163, 184, 0.16) 90px,
+      rgba(148, 163, 184, 0.06) 180px
+    );
+    background-size: 600px 100%;
+    @apply animate-shimmer;
   }
 }
 
@@ -96,37 +138,58 @@
 
 /* Markdown typography and preview styles */
 .markdown-body {
-  color: #e2e8f0;
-  line-height: 1.65;
-  font-size: 0.95rem;
+  color: #d5dce9;
+  line-height: 1.7;
+  font-size: 0.925rem;
+  overflow-wrap: anywhere;
+}
+
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+
+.markdown-body > :last-child {
+  margin-bottom: 0;
 }
 
 .markdown-body h1 {
-  font-size: 1.65rem;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 1.6rem;
   font-weight: 700;
   color: #f8fafc;
-  margin-top: 1.5rem;
+  letter-spacing: -0.02em;
+  margin-top: 1.75rem;
   margin-bottom: 0.75rem;
-  border-bottom: 1px solid #232936;
-  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #1d2637;
+  padding-bottom: 0.55rem;
 }
 
 .markdown-body h2 {
-  font-size: 1.35rem;
-  font-weight: 600;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 1.28rem;
+  font-weight: 700;
   color: #f1f5f9;
-  margin-top: 1.25rem;
-  margin-bottom: 0.5rem;
-  border-bottom: 1px solid #1e2430;
-  padding-bottom: 0.35rem;
+  letter-spacing: -0.015em;
+  margin-top: 1.5rem;
+  margin-bottom: 0.55rem;
+  border-bottom: 1px solid #182032;
+  padding-bottom: 0.4rem;
 }
 
 .markdown-body h3 {
-  font-size: 1.15rem;
+  font-size: 1.08rem;
   font-weight: 600;
   color: #e2e8f0;
-  margin-top: 1rem;
+  margin-top: 1.15rem;
   margin-bottom: 0.4rem;
+}
+
+.markdown-body h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-top: 0.9rem;
+  margin-bottom: 0.3rem;
 }
 
 .markdown-body p {
@@ -134,8 +197,8 @@
 }
 
 .markdown-body ul, .markdown-body ol {
-  padding-left: 1.5rem;
-  margin-bottom: 0.85rem;
+  padding-left: 1.4rem;
+  margin-bottom: 0.9rem;
 }
 
 .markdown-body ul {
@@ -147,83 +210,100 @@
 }
 
 .markdown-body li {
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.3rem;
+}
+
+.markdown-body li::marker {
+  color: #818cf8;
 }
 
 .markdown-body blockquote {
   border-left: 3px solid #6366f1;
-  padding-left: 0.85rem;
-  margin: 0.85rem 0;
-  color: #94a3b8;
+  color: #9aa8bd;
   font-style: italic;
-  background: rgba(99, 102, 241, 0.04);
-  padding: 0.5rem 0.75rem;
-  border-radius: 0 4px 4px 0;
+  background: rgba(99, 102, 241, 0.07);
+  padding: 0.65rem 0.9rem;
+  border-radius: 0 10px 10px 0;
+  margin: 1rem 0;
 }
 
 .markdown-body code {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.85em;
-  background-color: #171c26;
-  color: #e0e7ff;
-  padding: 0.2em 0.4em;
-  border-radius: 4px;
-  border: 1px solid #232a39;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.84em;
+  background-color: rgba(99, 102, 241, 0.11);
+  color: #c7d2fe;
+  padding: 0.18em 0.42em;
+  border-radius: 6px;
+  border: 1px solid rgba(129, 140, 248, 0.18);
 }
 
 .markdown-body pre {
-  background-color: #12161f;
-  border: 1px solid #232936;
-  border-radius: 6px;
-  padding: 1rem;
+  background-color: #090d15;
+  border: 1px solid #1d2637;
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
   overflow-x: auto;
   margin: 1rem 0;
+  font-size: 0.84rem;
+  line-height: 1.65;
 }
 
 .markdown-body pre code {
   background-color: transparent;
   padding: 0;
   border: none;
-  color: #e2e8f0;
-  font-size: 0.875rem;
-  line-height: 1.5;
+  color: #dbe3f0;
+  font-size: inherit;
 }
 
 .markdown-body table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   margin: 1rem 0;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  border: 1px solid #1d2637;
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .markdown-body th, .markdown-body td {
-  border: 1px solid #232936;
-  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #1a2233;
+  padding: 0.6rem 0.85rem;
   text-align: left;
+  vertical-align: top;
+}
+
+.markdown-body tr:last-child td {
+  border-bottom: 0;
 }
 
 .markdown-body th {
-  background-color: #161b24;
-  color: #f1f5f9;
+  background-color: #111826;
+  color: #e2e8f0;
   font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
 }
 
-.markdown-body tr:nth-child(even) {
-  background-color: rgba(255, 255, 255, 0.02);
+.markdown-body tr:nth-child(even) td {
+  background-color: rgba(255, 255, 255, 0.018);
 }
 
 .markdown-body hr {
   border: 0;
-  border-top: 1px solid #232936;
-  margin: 1.5rem 0;
+  border-top: 1px solid #1d2637;
+  margin: 1.75rem 0;
 }
 
 .markdown-body a {
-  color: #818cf8;
+  color: #a5b4fc;
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-color: rgba(165, 180, 252, 0.4);
+  text-underline-offset: 3px;
+  transition: color 150ms ease;
 }
 
 .markdown-body a:hover {
-  color: #a5b4fc;
+  color: #c7d2fe;
 }

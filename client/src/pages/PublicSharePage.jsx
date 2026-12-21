@@ -1,13 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Terminal, FileText, ArrowLeft, Copy, Check } from 'lucide-react';
+import {
+  FileText,
+  ArrowLeft,
+  Copy,
+  Check,
+  Globe,
+  ShieldCheck,
+  BookOpen,
+  LogIn,
+  Calendar,
+} from 'lucide-react';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Alert } from '../components/common/Alert';
 import { Badge } from '../components/common/Badge';
+import { Button } from '../components/common/Button';
+import { Logo } from '../components/common/Logo';
 import { MarkdownRenderer } from '../components/common/MarkdownRenderer';
 import { api } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { copyText } from '../utils/clipboard';
+import { formatDate, getAccentGradient, getInitials } from '../utils/format';
 
 export const PublicSharePage = () => {
   const { shareToken } = useParams();
@@ -16,113 +29,219 @@ export const PublicSharePage = () => {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const { error: toastError } = useToast();
+  const copiedTimerRef = useRef(null);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchPublicProject = async () => {
       try {
         setLoading(true);
         setError('');
         const res = await api.get(`/public/share/${shareToken}`);
-        setProject(res.project);
+        if (!cancelled) setProject(res.project);
       } catch (err) {
-        setError(err.message || 'This project is private or the share link has expired/been revoked.');
+        if (!cancelled) {
+          setError(
+            err.message || 'This project is private or the share link has expired/been revoked.'
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     if (shareToken) {
       fetchPublicProject();
+    } else {
+      setLoading(false);
+      setError('Missing share token.');
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [shareToken]);
+
+  useEffect(() => () => clearTimeout(copiedTimerRef.current), []);
 
   const handleCopyLink = async () => {
     const didCopy = await copyText(window.location.href);
     if (didCopy) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopied(false), 2000);
     } else {
       toastError('Could not copy the link. Please select and copy it manually.');
     }
   };
 
-  if (loading) {
-    return <LoadingSpinner text="Loading shared project documentation..." fullPage />;
-  }
-
-  if (error || !project) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <div className="w-12 h-12 rounded-xl bg-rose-950/20 border border-rose-800/40 text-rose-400 flex items-center justify-center mx-auto mb-4 font-mono">
-          !
-        </div>
-        <h1 className="text-lg font-semibold text-slate-100 mb-2">Access Denied or Link Revoked</h1>
-        <p className="text-xs text-slate-400 max-w-md mx-auto mb-6 leading-relaxed">
-          {error || 'This project cannot be viewed publicly. The owner may have disabled public sharing or the link has changed.'}
-        </p>
-        <Link
-          to="/login"
-          className="inline-flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 font-medium"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Sign in to CollabSphere
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 w-full flex-1">
-      {/* Public Header */}
-      <div className="bg-[#12161f] border border-[#232936] rounded-xl p-6 sm:p-8 mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1f2532]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-indigo-600/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
-              <Terminal className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-semibold text-slate-100">{project.name}</h1>
-                <Badge variant="success" size="xs">
-                  Public View
-                </Badge>
-              </div>
-              <p className="text-xs text-slate-400 mt-1">Shared project overview & technical documentation</p>
-            </div>
-          </div>
+    <div className="relative min-h-screen overflow-x-hidden bg-ink-950 text-slate-200">
+      {/* Ambient backdrop */}
+      <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden="true">
+        <div className="absolute inset-0 bg-mesh" />
+        <div className="absolute inset-0 bg-grid-pattern opacity-60" />
+      </div>
 
-          <button
-            onClick={handleCopyLink}
-            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md bg-[#181d28] hover:bg-[#202736] text-slate-300 border border-[#273042] transition-colors self-start sm:self-auto"
+      {/* Minimal top bar */}
+      <header className="border-b border-line/60 bg-ink-950/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Logo to="/login" />
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong/70 bg-ink-850/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-indigo-400/40 hover:text-white"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? 'Link Copied' : 'Copy Share Link'}</span>
-          </button>
+            <LogIn className="h-3.5 w-3.5" />
+            Sign in
+          </Link>
         </div>
+      </header>
 
-        {project.description && (
-          <p className="text-xs text-slate-300 mt-4 leading-relaxed bg-[#0e1117] p-3.5 rounded-lg border border-[#1b202c]">
-            {project.description}
-          </p>
-        )}
-      </div>
-
-      {/* Shared Readme Documentation */}
-      <div className="bg-[#12161f] border border-[#232936] rounded-xl p-6 sm:p-8">
-        <div className="flex items-center gap-2 pb-4 border-b border-[#1f2532] mb-6 text-slate-200">
-          <FileText className="w-4 h-4 text-indigo-400" />
-          <h2 className="text-sm font-semibold">README.md Documentation</h2>
-        </div>
-
-        {project.readme ? (
-          <MarkdownRenderer content={project.readme} />
+      <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+        {loading ? (
+          <LoadingSpinner text="Loading shared project documentation..." fullPage />
+        ) : error || !project ? (
+          <div className="mx-auto max-w-md animate-fade-in-up text-center">
+            <div className="surface-panel p-8">
+              <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-400/25 bg-rose-500/10 text-rose-300">
+                <Globe className="h-6 w-6" />
+              </div>
+              <h1 className="font-display text-xl font-bold text-slate-50">
+                This link is no longer available
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                {error ||
+                  'This project cannot be viewed publicly. The owner may have disabled public sharing or the link has changed.'}
+              </p>
+              <div className="mt-6 flex justify-center">
+                <Link to="/login">
+                  <Button variant="primary" size="md" icon={ArrowLeft}>
+                    Go to CollabSphere
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
         ) : (
-          <div className="text-xs text-slate-400 italic py-6 text-center">
-            No README documentation has been published yet for this project.
+          <div className="space-y-6 animate-fade-in-up">
+            {/* Public Header */}
+            <section className="surface-panel relative overflow-hidden">
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-indigo-500/[0.1] to-transparent"
+                aria-hidden="true"
+              />
+              <div
+                className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-violet-500/10 blur-3xl"
+                aria-hidden="true"
+              />
+
+              <div className="relative p-5 sm:p-8">
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex min-w-0 items-start gap-4">
+                    <span
+                      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${getAccentGradient(
+                        project.name
+                      )} font-display text-lg font-bold text-white shadow-glow ring-1 ring-inset ring-white/20`}
+                      aria-hidden="true"
+                    >
+                      {getInitials(project.name)}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h1 className="font-display text-xl font-extrabold tracking-tight text-slate-50 sm:text-2xl">
+                          {project.name}
+                        </h1>
+                        <Badge variant="success" size="xs" dot>
+                          Public View
+                        </Badge>
+                      </div>
+                      <p className="mt-1.5 text-sm text-slate-400">
+                        Shared project overview &amp; technical documentation
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500">
+                        <span className="inline-flex items-center gap-1.5">
+                          <ShieldCheck className="h-3 w-3 text-emerald-400/80" aria-hidden="true" />
+                          Read-only documentation
+                        </span>
+                        {project.updatedAt && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar className="h-3 w-3" aria-hidden="true" />
+                            Updated {formatDate(project.updatedAt)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={copied ? Check : Copy}
+                    onClick={handleCopyLink}
+                    className={`shrink-0 self-start ${copied ? 'text-emerald-300' : ''}`}
+                  >
+                    {copied ? 'Link Copied' : 'Copy Share Link'}
+                  </Button>
+                </div>
+
+                {project.description && (
+                  <div className="mt-6 rounded-xl border border-line/80 bg-ink-900/50 p-4">
+                    <p className="text-[13px] leading-relaxed text-slate-300">
+                      {project.description}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Shared README Documentation */}
+            <section className="surface-panel overflow-hidden">
+              <div className="flex items-center gap-2.5 border-b border-line/80 bg-white/[0.015] px-5 py-4">
+                <span
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line-strong bg-ink-800 text-indigo-300"
+                  aria-hidden="true"
+                >
+                  <BookOpen className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-100">Project README</h2>
+                  <p className="font-mono text-[11px] text-slate-500">README.md</p>
+                </div>
+              </div>
+
+              {project.readme ? (
+                <div className="p-5 sm:p-8">
+                  <MarkdownRenderer content={project.readme} />
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+                  <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-line-strong bg-ink-800 text-slate-400">
+                    <FileText className="h-5 w-5" />
+                  </span>
+                  <p className="text-sm font-semibold text-slate-200">No README published yet</p>
+                  <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-500">
+                    The project owner has not published documentation for this project yet.
+                  </p>
+                </div>
+              )}
+            </section>
+
+            <Alert variant="info" className="max-w-2xl">
+              <span className="text-xs">
+                This is a read-only public view. Private notes, files, members, and activity logs
+                are never included.
+              </span>
+            </Alert>
           </div>
         )}
-      </div>
+      </main>
+
+      <footer className="border-t border-line/60 py-5 text-center text-[11px] text-slate-600">
+        Shared securely with{' '}
+        <span className="font-semibold text-slate-400">CollabSphere</span>
+      </footer>
     </div>
   );
 };
+
 export default PublicSharePage;

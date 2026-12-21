@@ -82,7 +82,7 @@ export const Modal = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-[2px] transition-opacity animate-fade-in"
+        className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity animate-fade-in"
         onClick={() => onCloseRef.current?.()}
         aria-hidden="true"
       />
@@ -95,31 +95,33 @@ export const Modal = ({
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`relative w-full ${maxWidth} bg-[#12161f] border border-[#232936] rounded-xl shadow-elevated p-6 text-slate-100 z-10 transition-all animate-fade-in-scale focus:outline-none`}
+        className={`relative w-full ${maxWidth} bg-ink-850 border border-line-strong/80 rounded-2xl shadow-elevated text-slate-100 z-10 transition-all animate-fade-in-scale focus:outline-none my-auto`}
       >
-        <div className="flex items-start justify-between gap-4 mb-4 pb-3 border-b border-[#1f2532]">
-          <div>
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/50 to-transparent" aria-hidden="true" />
+        <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-line/80">
+          <div className="min-w-0">
             {title && (
-              <h2 id={titleId} className="text-base sm:text-lg font-semibold text-slate-100 leading-tight">
+              <h2 id={titleId} className="font-display text-lg font-bold text-slate-50 leading-tight tracking-tight">
                 {title}
               </h2>
             )}
             {description && (
-              <p id={descriptionId} className="text-xs text-slate-400 mt-1 leading-relaxed">
+              <p id={descriptionId} className="text-[13px] text-slate-400 mt-1.5 leading-relaxed">
                 {description}
               </p>
             )}
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-100 transition-colors p-1 rounded-md hover:bg-[#1a2130] focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+            className="text-slate-400 hover:text-slate-100 transition-colors p-2 -mr-2 -mt-1 rounded-xl hover:bg-white/5 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60"
             aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="text-sm">{children}</div>
+        <div className="p-6 text-sm">{children}</div>
       </div>
     </div>
   );

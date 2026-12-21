@@ -9,11 +9,14 @@ export const sanitizeString = (str) => {
   return str.trim();
 };
 
+// Keep this list in sync with the upload allowlist in middleware/upload.js so
+// every accepted source file gets a text preview and can be sent to Gemini.
 export const isAllowedCodeFile = (extension) => {
   const allowed = [
     '.js', '.jsx', '.ts', '.tsx', '.py',
     '.css', '.scss', '.json', '.md', '.markdown', '.txt',
-    '.sh', '.yaml', '.yml', '.xml', '.sql', '.c', '.cpp', '.java', '.go', '.rs'
+    '.sh', '.yaml', '.yml', '.xml', '.sql', '.c', '.cpp', '.h',
+    '.java', '.go', '.rs', '.php', '.rb'
   ];
   return allowed.includes(extension.toLowerCase());
 };

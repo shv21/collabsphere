@@ -112,7 +112,11 @@ process.once('SIGTERM', async () => {
   process.exit(0);
 });
 
+// Never expose database credentials through API responses or logs.
+const maskMongoUri = (uri) => (uri ? String(uri).replace(/:([^:@]+)@/, ':****@') : null);
+
 export const getDBStatus = () => {
+  const configuredUri = process.env.MONGODB_URI || null;
   return {
     connected: mongoose.connection.readyState === 1,
     isLocalEmbedded: !!memoryServerInstance,
@@ -122,9 +126,7 @@ export const getDBStatus = () => {
     name: mongoose.connection.name || null,
     compassUrl: memoryServerInstance
       ? `mongodb://${mongoose.connection.host || 'localhost'}:${mongoose.connection.port || 27017}`
-      : (process.env.MONGODB_URI || 'mongodb://localhost:27017'),
-    configuredUri: process.env.MONGODB_URI
-      ? process.env.MONGODB_URI.replace(/:([^:@]+)@/, ':****@')
-      : null,
+      : maskMongoUri(configuredUri || 'mongodb://localhost:27017'),
+    configuredUri: maskMongoUri(configuredUri),
   };
 };

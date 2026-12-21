@@ -1,5 +1,7 @@
+// Must be the first import: loads server/.env before modules read process.env.
+import './config/env.js';
+
 import express from 'express';
-import dotenv from 'dotenv';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
@@ -17,9 +19,6 @@ import noteRoutes from './routes/noteRoutes.js';
 import fileRoutes from './routes/fileRoutes.js';
 import geminiRoutes from './routes/geminiRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
-
-// Load environment variables from .env
-dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

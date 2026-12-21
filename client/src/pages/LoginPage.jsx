@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Terminal, Lock, Mail, ArrowRight } from 'lucide-react';
+import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
 import { Input } from '../components/common/Input';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
+import { AuthLayout } from '../components/layout/AuthLayout';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -14,7 +15,7 @@ export const LoginPage = () => {
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { login, user, loading: authLoading } = useAuth();
   const { success } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -52,33 +53,44 @@ export const LoginPage = () => {
     }
   };
 
+  if (!authLoading && user) {
+    return <Navigate to={from} replace />;
+  }
+
   return (
-    <div className="min-h-[85vh] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-[#12161f] border border-[#232936] rounded-xl p-7 shadow-elevated animate-fade-in-up">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
-            <Terminal className="w-4 h-4" />
-          </div>
-          <div>
-            <h1 className="text-base font-semibold text-slate-100 tracking-tight">Sign in to CollabSphere</h1>
-            <p className="text-xs text-slate-400 mt-0.5">Developer workspace for technical collaboration</p>
-          </div>
+    <AuthLayout>
+      <div className="relative overflow-hidden rounded-2xl border border-line-strong/70 bg-ink-850/85 p-6 sm:p-8 shadow-elevated backdrop-blur-xl animate-fade-in-up">
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/60 to-transparent" aria-hidden="true" />
+
+        <div className="mb-7">
+          <span className="inline-flex items-center gap-2 rounded-full border border-indigo-400/25 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-medium text-indigo-200">
+            Welcome back
+          </span>
+          <h1 className="mt-4 font-display text-2xl font-extrabold tracking-[-0.02em] text-slate-50">
+            Sign in to your workspace
+          </h1>
+          <p className="mt-1.5 text-[13px] text-slate-400">
+            Pick up where you left off with your projects, notes, and AI tools.
+          </p>
         </div>
 
         {serverError && (
-          <Alert variant="danger" className="mb-4">
+          <Alert variant="danger" className="mb-5">
             {serverError}
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <Input
             label="Email address"
             id="email"
             type="email"
             placeholder="developer@example.com"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+            }}
             error={errors.email}
             icon={Mail}
             required
@@ -89,9 +101,12 @@ export const LoginPage = () => {
             label="Password"
             id="password"
             type="password"
-            placeholder="••••••••••••"
+            placeholder="Enter your password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
+            }}
             error={errors.password}
             icon={Lock}
             required
@@ -101,22 +116,28 @@ export const LoginPage = () => {
           <Button
             type="submit"
             variant="primary"
-            className="w-full text-xs"
+            size="lg"
+            className="w-full mt-1"
             isLoading={loading}
-            icon={ArrowRight}
+            iconRight={ArrowRight}
           >
             Sign in
           </Button>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-[#1e2432] text-center text-xs text-slate-400">
-          <span>Don't have an account yet? </span>
-          <Link to="/register" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
-            Create account
+        <div className="mt-6 flex items-center gap-2 rounded-xl border border-line/80 bg-ink-900/50 px-3.5 py-2.5 text-[11px] text-slate-500">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400/80" />
+          <span>Secured with JWT sessions and role-based project access.</span>
+        </div>
+
+        <div className="mt-6 pt-5 border-t border-line/80 text-center text-[13px] text-slate-400">
+          <span>New to CollabSphere? </span>
+          <Link to="/register" className="font-semibold text-indigo-300 hover:text-indigo-200 transition-colors">
+            Create an account
           </Link>
         </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 };
 

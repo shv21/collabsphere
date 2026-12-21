@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Copy, Check } from 'lucide-react';
 import { copyText } from '../../utils/clipboard';
 
@@ -175,7 +175,7 @@ export const MarkdownRenderer = ({ content, className = '' }) => {
     while (remaining.length > 0) {
       // Inline code: `...`
       const codeMatch = remaining.match(/^(.*?)`([^`]+)`(.*)$/s);
-      // Link: [...](...)
+      // Link: [...](...) — only safe http(s) URLs are linkified
       const linkMatch = remaining.match(/^(.*?)\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)(.*)$/s);
       // Bold: **...**
       const boldMatch = remaining.match(/^(.*?)\*\*([^*]+)\*\*(.*)$/s);
@@ -202,7 +202,7 @@ export const MarkdownRenderer = ({ content, className = '' }) => {
         const [, prefix, codeText, rest] = first.m;
         if (prefix) parts.push(<React.Fragment key={keyIdx++}>{prefix}</React.Fragment>);
         parts.push(
-          <code key={keyIdx++} className="bg-[#181d28] text-indigo-300 px-1.5 py-0.5 rounded text-xs font-mono border border-[#273042]">
+          <code key={keyIdx++} className="rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 font-mono text-[0.85em] text-indigo-200">
             {codeText}
           </code>
         );
@@ -216,7 +216,7 @@ export const MarkdownRenderer = ({ content, className = '' }) => {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-indigo-400 hover:text-indigo-300 underline underline-offset-2"
+            className="text-indigo-300 hover:text-indigo-200 underline decoration-indigo-400/40 underline-offset-2"
           >
             {label}
           </a>
@@ -225,7 +225,7 @@ export const MarkdownRenderer = ({ content, className = '' }) => {
       } else if (first.type === 'bold') {
         const [, prefix, boldText, rest] = first.m;
         if (prefix) parts.push(<React.Fragment key={keyIdx++}>{prefix}</React.Fragment>);
-        parts.push(<strong key={keyIdx++} className="font-semibold text-slate-100">{boldText}</strong>);
+        parts.push(<strong key={keyIdx++} className="font-semibold text-slate-50">{boldText}</strong>);
         remaining = rest;
       } else if (first.type === 'italic') {
         const [, prefix, italicText, rest] = first.m;
@@ -241,50 +241,50 @@ export const MarkdownRenderer = ({ content, className = '' }) => {
   const blocks = parseMarkdownBlocks(content);
 
   return (
-    <div className={`markdown-body space-y-3 font-sans ${className}`}>
+    <div className={`markdown-body font-sans ${className}`}>
       {blocks.map((block, idx) => {
         switch (block.type) {
           case 'h1':
             return (
-              <h1 key={idx} className="text-xl sm:text-2xl font-bold text-slate-100 border-b border-[#232936] pb-2 mt-4">
+              <h1 key={idx}>
                 {renderInlineFormatted(block.text)}
               </h1>
             );
           case 'h2':
             return (
-              <h2 key={idx} className="text-lg sm:text-xl font-semibold text-slate-100 border-b border-[#1d232e] pb-1.5 mt-4">
+              <h2 key={idx}>
                 {renderInlineFormatted(block.text)}
               </h2>
             );
           case 'h3':
             return (
-              <h3 key={idx} className="text-base font-semibold text-slate-200 mt-3">
+              <h3 key={idx}>
                 {renderInlineFormatted(block.text)}
               </h3>
             );
           case 'h4':
             return (
-              <h4 key={idx} className="text-sm font-semibold text-slate-300 mt-2">
+              <h4 key={idx}>
                 {renderInlineFormatted(block.text)}
               </h4>
             );
           case 'p':
             return (
-              <p key={idx} className="text-sm leading-relaxed text-slate-300">
+              <p key={idx}>
                 {renderInlineFormatted(block.text)}
               </p>
             );
           case 'quote':
             return (
-              <blockquote key={idx} className="border-l-2 border-indigo-500 pl-3.5 py-1 text-slate-400 text-sm bg-indigo-950/10 rounded-r">
+              <blockquote key={idx}>
                 {renderInlineFormatted(block.text)}
               </blockquote>
             );
           case 'hr':
-            return <hr key={idx} className="border-t border-[#232936] my-4" />;
+            return <hr key={idx} />;
           case 'ul':
             return (
-              <ul key={idx} className="list-disc list-outside pl-5 space-y-1 text-sm text-slate-300">
+              <ul key={idx}>
                 {block.items.map((item, itemIdx) => (
                   <li key={itemIdx}>{renderInlineFormatted(item)}</li>
                 ))}
@@ -292,7 +292,7 @@ export const MarkdownRenderer = ({ content, className = '' }) => {
             );
           case 'ol':
             return (
-              <ol key={idx} className="list-decimal list-outside pl-5 space-y-1 text-sm text-slate-300">
+              <ol key={idx}>
                 {block.items.map((item, itemIdx) => (
                   <li key={itemIdx}>{renderInlineFormatted(item)}</li>
                 ))}
@@ -304,24 +304,20 @@ export const MarkdownRenderer = ({ content, className = '' }) => {
             );
           case 'table':
             return (
-              <div key={idx} className="overflow-x-auto my-3 border border-[#232936] rounded-md">
-                <table className="w-full text-left text-xs border-collapse">
+              <div key={idx} className="my-4 overflow-x-auto rounded-xl border border-line">
+                <table>
                   <thead>
-                    <tr className="bg-[#151a24] border-b border-[#232936] text-slate-200">
+                    <tr>
                       {block.rows[0]?.map((cell, cIdx) => (
-                        <th key={cIdx} className="p-2.5 font-medium">
-                          {renderInlineFormatted(cell)}
-                        </th>
+                        <th key={cIdx}>{renderInlineFormatted(cell)}</th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1e2430]">
+                  <tbody>
                     {block.rows.slice(1).map((row, rIdx) => (
-                      <tr key={rIdx} className="hover:bg-[#151922]/50">
+                      <tr key={rIdx}>
                         {row.map((cell, cIdx) => (
-                          <td key={cIdx} className="p-2.5 text-slate-300">
-                            {renderInlineFormatted(cell)}
-                          </td>
+                          <td key={cIdx}>{renderInlineFormatted(cell)}</td>
                         ))}
                       </tr>
                     ))}
@@ -339,32 +335,46 @@ export const MarkdownRenderer = ({ content, className = '' }) => {
 
 const CodeBlockComponent = ({ language, code }) => {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
 
   const handleCopy = async () => {
     const didCopy = await copyText(code);
     if (didCopy) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 2000);
     }
   };
 
   return (
-    <div className="relative group rounded-lg overflow-hidden border border-[#232a39] bg-[#0f1218] my-3">
-      <div className="flex items-center justify-between px-3.5 py-1.5 bg-[#141822] border-b border-[#1f2532] text-[11px] text-slate-400 font-mono">
-        <span>{language || 'text'}</span>
+    <div className="group my-4 overflow-hidden rounded-xl border border-line bg-[#090d15] shadow-inner-top">
+      <div className="flex items-center justify-between border-b border-line/80 bg-ink-800/70 px-3.5 py-2 text-[11px] font-mono text-slate-400">
+        <span className="flex items-center gap-2">
+          <span className="flex items-center gap-1" aria-hidden="true">
+            <span className="h-2 w-2 rounded-full bg-rose-400/60" />
+            <span className="h-2 w-2 rounded-full bg-amber-400/60" />
+            <span className="h-2 w-2 rounded-full bg-emerald-400/60" />
+          </span>
+          <span className="lowercase tracking-wide text-slate-400">{language || 'text'}</span>
+        </span>
         <button
+          type="button"
           onClick={handleCopy}
-          className="flex items-center gap-1 hover:text-slate-200 transition-colors p-0.5 rounded"
+          className="flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-slate-400 transition-colors hover:bg-white/5 hover:text-slate-100"
           title="Copy code"
           aria-label="Copy code to clipboard"
         >
-          {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+          {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
-      <pre className="p-3.5 overflow-x-auto text-xs font-mono text-slate-200 leading-relaxed">
+      <pre className="!m-0 !rounded-none !border-0">
         <code>{code}</code>
       </pre>
     </div>
   );
 };
+
+export default MarkdownRenderer;

@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Terminal, Lock, Mail, User, ArrowRight } from 'lucide-react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Lock, Mail, User, ArrowRight, Check } from 'lucide-react';
 import { Input } from '../components/common/Input';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
+import { AuthLayout } from '../components/layout/AuthLayout';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+
+const PERKS = ['Unlimited projects', 'Markdown docs & code files', 'Gemini AI assistant'];
 
 export const RegisterPage = () => {
   const [name, setName] = useState('');
@@ -16,7 +19,7 @@ export const RegisterPage = () => {
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { register } = useAuth();
+  const { register, user, loading: authLoading } = useAuth();
   const { success } = useToast();
   const navigate = useNavigate();
 
@@ -40,12 +43,18 @@ export const RegisterPage = () => {
       errs.password = 'Password must be at least 6 characters';
     }
 
-    if (password !== confirmPassword) {
+    if (!confirmPassword) {
+      errs.confirmPassword = 'Please confirm your password';
+    } else if (password !== confirmPassword) {
       errs.confirmPassword = 'Passwords do not match';
     }
 
     setErrors(errs);
     return Object.keys(errs).length === 0;
+  };
+
+  const clearError = (field) => {
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
   const handleSubmit = async (e) => {
@@ -65,33 +74,53 @@ export const RegisterPage = () => {
     }
   };
 
+  if (!authLoading && user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return (
-    <div className="min-h-[85vh] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-[#12161f] border border-[#232936] rounded-xl p-7 shadow-elevated animate-fade-in-up">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
-            <Terminal className="w-4 h-4" />
-          </div>
-          <div>
-            <h1 className="text-base font-semibold text-slate-100 tracking-tight">Create CollabSphere Account</h1>
-            <p className="text-xs text-slate-400 mt-0.5">Join the developer workspace</p>
-          </div>
+    <AuthLayout>
+      <div className="relative overflow-hidden rounded-2xl border border-line-strong/70 bg-ink-850/85 p-6 sm:p-8 shadow-elevated backdrop-blur-xl animate-fade-in-up">
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/60 to-transparent" aria-hidden="true" />
+
+        <div className="mb-6">
+          <span className="inline-flex items-center gap-2 rounded-full border border-indigo-400/25 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-medium text-indigo-200">
+            Get started free
+          </span>
+          <h1 className="mt-4 font-display text-2xl font-extrabold tracking-[-0.02em] text-slate-50">
+            Create your account
+          </h1>
+          <p className="mt-1.5 text-[13px] text-slate-400">
+            Set up a developer workspace in less than a minute.
+          </p>
+
+          <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5">
+            {PERKS.map((perk) => (
+              <li key={perk} className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                {perk}
+              </li>
+            ))}
+          </ul>
         </div>
 
         {serverError && (
-          <Alert variant="danger" className="mb-4">
+          <Alert variant="danger" className="mb-5">
             {serverError}
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <Input
             label="Full name"
             id="name"
             type="text"
             placeholder="Ada Lovelace"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              clearError('name');
+            }}
             error={errors.name}
             icon={User}
             required
@@ -104,58 +133,74 @@ export const RegisterPage = () => {
             type="email"
             placeholder="developer@example.com"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              clearError('email');
+            }}
             error={errors.email}
             icon={Mail}
             required
             autoComplete="email"
           />
 
-          <Input
-            label="Password"
-            id="password"
-            type="password"
-            placeholder="Minimum 6 characters"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={errors.password}
-            icon={Lock}
-            required
-            autoComplete="new-password"
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Password"
+              id="password"
+              type="password"
+              placeholder="Min. 6 characters"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearError('password');
+              }}
+              error={errors.password}
+              icon={Lock}
+              required
+              autoComplete="new-password"
+            />
 
-          <Input
-            label="Confirm password"
-            id="confirmPassword"
-            type="password"
-            placeholder="Repeat password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            error={errors.confirmPassword}
-            icon={Lock}
-            required
-            autoComplete="new-password"
-          />
+            <Input
+              label="Confirm password"
+              id="confirmPassword"
+              type="password"
+              placeholder="Repeat password"
+              value={confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                clearError('confirmPassword');
+              }}
+              error={errors.confirmPassword}
+              icon={Lock}
+              required
+              autoComplete="new-password"
+            />
+          </div>
 
           <Button
             type="submit"
             variant="primary"
-            className="w-full text-xs"
+            size="lg"
+            className="w-full mt-1"
             isLoading={loading}
-            icon={ArrowRight}
+            iconRight={ArrowRight}
           >
             Create account
           </Button>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-[#1e2432] text-center text-xs text-slate-400">
+        <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-500">
+          By creating an account you agree to keep project content respectful and secure.
+        </p>
+
+        <div className="mt-5 pt-5 border-t border-line/80 text-center text-[13px] text-slate-400">
           <span>Already have an account? </span>
-          <Link to="/login" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
+          <Link to="/login" className="font-semibold text-indigo-300 hover:text-indigo-200 transition-colors">
             Sign in
           </Link>
         </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 };
 

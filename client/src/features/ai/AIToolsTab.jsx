@@ -1,16 +1,20 @@
-import React, { useState } from 'react';
-import { 
+import React, { useState, useEffect, useRef } from 'react';
+import {
   Sparkles,
   FileText,
   Download,
   Copy,
   Check,
   Save,
-  Sliders
+  Sliders,
+  Code2,
+  Eye,
+  PenLine,
+  BookOpen,
+  Wand2,
 } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { Input, Textarea } from '../../components/common/Input';
-import { Card } from '../../components/common/Card';
 import { Alert } from '../../components/common/Alert';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { MarkdownRenderer } from '../../components/common/MarkdownRenderer';
@@ -18,6 +22,38 @@ import { useToast } from '../../context/ToastContext';
 import { api } from '../../services/api';
 import { copyText } from '../../utils/clipboard';
 import { PageHeader } from '../../components/common/PageHeader';
+
+const TOOLS = [
+  {
+    id: 'readme',
+    label: 'README Generator',
+    shortLabel: 'README',
+    icon: BookOpen,
+    description: 'Create a structured README from your project specifications.',
+  },
+  {
+    id: 'docs',
+    label: 'Code Documenter',
+    shortLabel: 'Code Docs',
+    icon: Code2,
+    description: 'Turn a code snippet into clear technical documentation.',
+  },
+];
+
+const LANGUAGES = [
+  { value: 'javascript', label: 'JavaScript' },
+  { value: 'typescript', label: 'TypeScript' },
+  { value: 'python', label: 'Python' },
+  { value: 'html', label: 'HTML' },
+  { value: 'css', label: 'CSS' },
+  { value: 'json', label: 'JSON' },
+  { value: 'java', label: 'Java' },
+  { value: 'go', label: 'Go' },
+  { value: 'rust', label: 'Rust' },
+  { value: 'cpp', label: 'C++' },
+  { value: 'sql', label: 'SQL' },
+  { value: 'markdown', label: 'Markdown' },
+];
 
 export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
   const { success, error: toastError } = useToast();
@@ -47,7 +83,18 @@ export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
   const [docLoading, setDocLoading] = useState(false);
   const [docCopied, setDocCopied] = useState(false);
 
+  const readmeCopiedTimer = useRef(null);
+  const docsCopiedTimer = useRef(null);
+
   const canSave = userRole === 'owner' || userRole === 'admin';
+
+  useEffect(
+    () => () => {
+      clearTimeout(readmeCopiedTimer.current);
+      clearTimeout(docsCopiedTimer.current);
+    },
+    []
+  );
 
   // Generate README handler
   const handleGenerateReadme = async (e) => {
@@ -100,8 +147,10 @@ export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
     const a = document.createElement('a');
     a.href = url;
     a.download = 'README.md';
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
     success('Downloaded README.md');
   };
 
@@ -110,17 +159,20 @@ export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
     const didCopy = await copyText(generatedReadme);
     if (didCopy) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      clearTimeout(readmeCopiedTimer.current);
+      readmeCopiedTimer.current = setTimeout(() => setCopied(false), 2000);
     } else {
       toastError('Could not copy to clipboard.');
     }
   };
 
   const handleCopyDocs = async () => {
+    if (!generatedDocs) return;
     const didCopy = await copyText(generatedDocs);
     if (didCopy) {
       setDocCopied(true);
-      setTimeout(() => setDocCopied(false), 2000);
+      clearTimeout(docsCopiedTimer.current);
+      docsCopiedTimer.current = setTimeout(() => setDocCopied(false), 2000);
     } else {
       toastError('Could not copy to clipboard.');
     }
@@ -149,43 +201,49 @@ export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
     }
   };
 
+  const currentTool = TOOLS.find((tool) => tool.id === activeTool) || TOOLS[0];
+
   return (
-    <div className="space-y-6 max-w-5xl animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
       <PageHeader
         eyebrow="Gemini toolkit"
         title="Developer AI Tools"
         description="Generate structured READMEs and professional documentation from your project context."
         actions={
-          <div className="flex items-center bg-[#181d28] border border-[#273042] rounded-lg p-0.5 text-[12px]">
-            <button
-              type="button"
-              onClick={() => setActiveTool('readme')}
-              aria-pressed={activeTool === 'readme'}
-              className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
-                activeTool === 'readme' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              README Generator
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTool('docs')}
-              aria-pressed={activeTool === 'docs'}
-              className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
-                activeTool === 'docs' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Code Documenter
-            </button>
+          <div
+            className="flex items-center gap-0.5 rounded-xl border border-line-strong/70 bg-ink-900/70 p-1 text-xs"
+            role="tablist"
+            aria-label="AI tools"
+          >
+            {TOOLS.map(({ id, label, shortLabel, icon: Icon }) => {
+              const isActive = activeTool === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTool(id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 ${
+                    isActive
+                      ? 'bg-gradient-to-b from-indigo-500 to-indigo-600 text-white shadow-glow'
+                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">{label}</span>
+                  <span className="sm:hidden">{shortLabel}</span>
+                </button>
+              );
+            })}
           </div>
         }
       />
 
       {apiError && (
-        <Alert variant="danger">
-          <p className="font-semibold mb-0.5">AI Service Error</p>
+        <Alert variant="danger" title="AI service error">
           <p>{apiError}</p>
-          <p className="mt-1 text-slate-400 text-[11px]">
+          <p className="mt-1.5 text-[11px] text-slate-400">
             Please check that GEMINI_API_KEY is configured in your server .env file.
           </p>
         </Alert>
@@ -193,99 +251,122 @@ export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
 
       {/* Tool 1: README Generator */}
       {activeTool === 'readme' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Inputs Column */}
-          <div className="lg:col-span-5 bg-[#12161f] border border-[#232936] rounded-xl p-5 space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#1f2532] text-slate-200 text-xs font-semibold">
-              <Sliders className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Project Specifications</span>
+          <section className="surface-panel lg:col-span-5">
+            <div className="flex items-center gap-2.5 border-b border-line/80 bg-white/[0.015] px-5 py-4">
+              <span
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-400/20 bg-indigo-500/10 text-indigo-300"
+                aria-hidden="true"
+              >
+                <Sliders className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-100">Project specifications</h2>
+                <p className="text-[11px] text-slate-500">{currentTool.description}</p>
+              </div>
             </div>
 
-            <form onSubmit={handleGenerateReadme} className="space-y-3.5">
+            <form onSubmit={handleGenerateReadme} className="space-y-4 p-5">
               <Input
-                label="Project Name"
+                label="Project name"
+                id="readme-name"
                 value={readmeName}
                 onChange={(e) => setReadmeName(e.target.value)}
+                placeholder="e.g. CollabSphere"
                 required
-                className="text-xs"
               />
 
               <Textarea
-                label="Project Overview & Purpose"
+                label="Project overview & purpose"
+                id="readme-desc"
                 rows={2}
                 value={readmeDesc}
                 onChange={(e) => setReadmeDesc(e.target.value)}
                 placeholder="Core objective of the application..."
-                className="text-xs"
               />
 
               <Textarea
-                label="Key Features (comma or line separated)"
+                label="Key features"
+                id="readme-features"
                 rows={3}
                 value={features}
                 onChange={(e) => setFeatures(e.target.value)}
                 placeholder="User auth, Markdown notes, File previews..."
-                className="text-xs"
+                helperText="Comma or line separated"
               />
 
-              <Input
-                label="Technology Stack"
-                value={techStack}
-                onChange={(e) => setTechStack(e.target.value)}
-                placeholder="React, Vite, Express, MongoDB..."
-                className="text-xs"
-              />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                <Input
+                  label="Technology stack"
+                  id="readme-tech"
+                  value={techStack}
+                  onChange={(e) => setTechStack(e.target.value)}
+                  placeholder="React, Vite, Express, MongoDB..."
+                />
 
-              <Input
-                label="Setup & Run Commands"
-                value={installSteps}
-                onChange={(e) => setInstallSteps(e.target.value)}
-                placeholder="npm install, npm run dev..."
-                className="text-xs"
-              />
+                <Input
+                  label="Setup & run commands"
+                  id="readme-install"
+                  value={installSteps}
+                  onChange={(e) => setInstallSteps(e.target.value)}
+                  placeholder="npm install, npm run dev..."
+                />
+              </div>
 
               <Textarea
-                label="Optional Code or Architectural Snippets"
+                label="Code or architecture context (optional)"
+                id="readme-context"
                 rows={2}
                 value={codeContext}
                 onChange={(e) => setCodeContext(e.target.value)}
                 placeholder="Paste route summaries or config structure..."
-                className="text-xs"
               />
 
               <Button
                 type="submit"
                 variant="primary"
-                size="sm"
-                className="w-full text-xs"
+                size="lg"
+                className="w-full"
                 isLoading={readmeLoading}
                 icon={Sparkles}
               >
                 Generate README.md
               </Button>
             </form>
-          </div>
+          </section>
 
           {/* Results Column */}
-          <div className="lg:col-span-7 bg-[#12161f] border border-[#232936] rounded-xl overflow-hidden flex flex-col">
-            <div className="p-3.5 border-b border-[#1f2532] bg-[#141822] flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-indigo-400" />
-                <span className="text-xs font-semibold text-slate-200">README.md Draft</span>
+          <section className="surface-panel flex min-h-[520px] flex-col overflow-hidden lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/80 bg-white/[0.015] px-5 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line-strong bg-ink-800 text-indigo-300"
+                  aria-hidden="true"
+                >
+                  <FileText className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-100">README.md draft</h2>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                    {generatedReadme ? 'Generated output' : 'Awaiting generation'}
+                  </p>
+                </div>
               </div>
 
               {generatedReadme && (
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <button
-                    onClick={() => setIsReadmeEditing(!isReadmeEditing)}
-                    className="px-2.5 py-1 text-xs rounded border border-[#273042] bg-[#181d28] hover:bg-[#202736] text-slate-300 transition-colors"
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={isReadmeEditing ? Eye : PenLine}
+                    onClick={() => setIsReadmeEditing((editing) => !editing)}
                   >
-                    {isReadmeEditing ? 'Preview' : 'Edit Markdown'}
-                  </button>
+                    {isReadmeEditing ? 'Preview' : 'Edit'}
+                  </Button>
 
-                  <Button size="sm" variant="outline" onClick={handleCopyReadme}>
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copied ? 'Copied' : 'Copy'}</span>
+                  <Button size="sm" variant="outline" icon={copied ? Check : Copy} onClick={handleCopyReadme}>
+                    {copied ? 'Copied' : 'Copy'}
                   </Button>
 
                   <Button size="sm" variant="outline" icon={Download} onClick={handleDownloadReadme}>
@@ -307,7 +388,7 @@ export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
               )}
             </div>
 
-            <div className="p-5 flex-1 overflow-y-auto min-h-[450px]">
+            <div className="flex flex-1 flex-col overflow-hidden p-4 sm:p-5">
               {readmeLoading ? (
                 <LoadingSpinner text="Generating comprehensive README with Gemini..." />
               ) : generatedReadme ? (
@@ -315,95 +396,145 @@ export const AIToolsTab = ({ project, userRole, onProjectUpdated }) => {
                   <textarea
                     value={generatedReadme}
                     onChange={(e) => setGeneratedReadme(e.target.value)}
-                    className="w-full h-full min-h-[400px] bg-[#0c0e13] border border-[#232936] rounded-lg p-3.5 font-mono text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-none leading-relaxed"
+                    aria-label="README markdown editor"
+                    spellCheck="false"
+                    className="min-h-[420px] w-full flex-1 resize-y rounded-xl border border-line-strong/80 bg-ink-950/80 p-4 font-mono text-[13px] leading-relaxed text-slate-200 transition-colors focus:border-indigo-400/80 focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
                   />
                 ) : (
-                  <MarkdownRenderer content={generatedReadme} />
+                  <div className="min-h-[420px] flex-1 rounded-xl border border-line/70 bg-ink-950/50 p-5">
+                    <MarkdownRenderer content={generatedReadme} />
+                  </div>
                 )
               ) : (
-                <div className="text-center py-16 text-xs text-slate-400">
-                  <p className="mb-1 font-semibold text-slate-300">No README draft generated yet</p>
-                  <p>Fill out the specifications on the left and click "Generate README.md".</p>
+                <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-line-strong/60 bg-ink-950/30 px-6 py-12 text-center">
+                  <span className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-line-strong bg-ink-800 text-indigo-300">
+                    <Wand2 className="h-6 w-6" />
+                  </span>
+                  <p className="text-sm font-semibold text-slate-200">No README draft yet</p>
+                  <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-500">
+                    Fill out the specifications on the left and generate a structured README.md
+                    with Gemini.
+                  </p>
                 </div>
               )}
             </div>
-          </div>
+          </section>
         </div>
       )}
 
       {/* Tool 2: Code Documenter */}
       {activeTool === 'docs' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-6 bg-[#12161f] border border-[#232936] rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#1f2532]">
-              <span className="text-xs font-semibold text-slate-200">Input Code Snippet</span>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <section className="surface-panel lg:col-span-6">
+            <div className="flex items-center justify-between gap-3 border-b border-line/80 bg-white/[0.015] px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-400/20 bg-indigo-500/10 text-indigo-300"
+                  aria-hidden="true"
+                >
+                  <Code2 className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-100">Input code snippet</h2>
+                  <p className="text-[11px] text-slate-500">{currentTool.description}</p>
+                </div>
+              </div>
               <select
+                aria-label="Code language"
                 value={docLanguage}
                 onChange={(e) => setDocLanguage(e.target.value)}
-                className="bg-[#0e1117] border border-[#232936] text-xs text-slate-300 rounded px-2 py-1"
+                className="h-9 cursor-pointer rounded-xl border border-line-strong/80 bg-ink-900/80 px-2.5 text-xs text-slate-200 transition-colors hover:border-slate-500/60 focus:border-indigo-400/80 focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
               >
-                <option value="javascript">JavaScript</option>
-                <option value="typescript">TypeScript</option>
-                <option value="python">Python</option>
-                <option value="html">HTML</option>
-                <option value="css">CSS</option>
-                <option value="json">JSON</option>
+                {LANGUAGES.map((lang) => (
+                  <option key={lang.value} value={lang.value}>
+                    {lang.label}
+                  </option>
+                ))}
               </select>
             </div>
 
-            <form onSubmit={handleGenerateDocs} className="space-y-4">
+            <form onSubmit={handleGenerateDocs} className="space-y-4 p-5">
               <textarea
                 value={docCodeInput}
                 onChange={(e) => setDocCodeInput(e.target.value)}
-                placeholder="Paste function, module, API route, or component code here..."
-                rows={14}
-                className="w-full bg-[#0c0e13] border border-[#232936] rounded-lg p-3.5 font-mono text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 leading-relaxed"
+                aria-label="Code snippet"
+                placeholder="Paste a function, module, API route, or component here..."
+                rows={15}
+                spellCheck="false"
+                className="w-full resize-y rounded-xl border border-line-strong/80 bg-ink-950/80 p-4 font-mono text-[13px] leading-relaxed text-slate-200 placeholder-slate-600 transition-colors focus:border-indigo-400/80 focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
                 required
               />
 
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                className="w-full text-xs"
-                isLoading={docLoading}
-                icon={Sparkles}
-              >
-                Generate Technical Documentation
-              </Button>
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                  {docCodeInput.length} / 30000 chars
+                </span>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  isLoading={docLoading}
+                  icon={Sparkles}
+                  disabled={!docCodeInput.trim()}
+                >
+                  Generate Documentation
+                </Button>
+              </div>
             </form>
-          </div>
+          </section>
 
-          <div className="lg:col-span-6 bg-[#12161f] border border-[#232936] rounded-xl overflow-hidden flex flex-col">
-            <div className="p-3.5 border-b border-[#1f2532] bg-[#141822] flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-200">Generated Documentation</span>
+          <section className="surface-panel flex min-h-[460px] flex-col overflow-hidden lg:col-span-6">
+            <div className="flex items-center justify-between gap-3 border-b border-line/80 bg-white/[0.015] px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line-strong bg-ink-800 text-indigo-300"
+                  aria-hidden="true"
+                >
+                  <FileText className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-100">Generated documentation</h2>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                    {generatedDocs ? 'Markdown output' : 'Awaiting generation'}
+                  </p>
+                </div>
+              </div>
               {generatedDocs && (
                 <Button
                   size="sm"
                   variant="outline"
+                  icon={docCopied ? Check : Copy}
                   onClick={handleCopyDocs}
                 >
-                  {docCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{docCopied ? 'Copied' : 'Copy'}</span>
+                  {docCopied ? 'Copied' : 'Copy'}
                 </Button>
               )}
             </div>
 
-            <div className="p-5 flex-1 overflow-y-auto min-h-[400px]">
+            <div className="flex flex-1 flex-col overflow-hidden p-4 sm:p-5">
               {docLoading ? (
                 <LoadingSpinner text="Generating documentation with Gemini..." />
               ) : generatedDocs ? (
-                <MarkdownRenderer content={generatedDocs} />
+                <div className="min-h-[340px] flex-1 rounded-xl border border-line/70 bg-ink-950/50 p-5">
+                  <MarkdownRenderer content={generatedDocs} />
+                </div>
               ) : (
-                <div className="text-center py-16 text-xs text-slate-400">
-                  <p className="mb-1 font-semibold text-slate-300">No documentation generated yet</p>
-                  <p>Paste your code on the left and submit.</p>
+                <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-line-strong/60 bg-ink-950/30 px-6 py-12 text-center">
+                  <span className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-line-strong bg-ink-800 text-indigo-300">
+                    <Code2 className="h-6 w-6" />
+                  </span>
+                  <p className="text-sm font-semibold text-slate-200">No documentation yet</p>
+                  <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-500">
+                    Paste your code on the left and generate technical docs with Gemini.
+                  </p>
                 </div>
               )}
             </div>
-          </div>
+          </section>
         </div>
       )}
     </div>
   );
 };
+
+export default AIToolsTab;

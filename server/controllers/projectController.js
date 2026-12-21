@@ -55,7 +55,11 @@ export const getMyProjects = async (req, res, next) => {
         owner: proj.owner ? {
           _id: proj.owner._id,
           name: proj.owner.name,
-          email: proj.owner.email,
+          // Only expose the owner's email to users who actually collaborate on
+          // the project; public projects are visible to any signed-in viewer.
+          ...(role === 'owner' || role === 'admin' || role === 'member'
+            ? { email: proj.owner.email }
+            : {}),
         } : undefined,
         createdAt: proj.createdAt,
         updatedAt: proj.updatedAt,
@@ -125,7 +129,7 @@ export const getProjectById = async (req, res, next) => {
     // req.project and req.userRole are attached by checkProjectAccess middleware
     const project = req.project;
 
-    // Recalculate real counts
+    // Report authoritative counts without writing to the database on every read.
     const [notesCount, filesCount] = await Promise.all([
       Note.countDocuments({ project: project._id }),
       File.countDocuments({ project: project._id }),
@@ -133,7 +137,31 @@ export const getProjectById = async (req, res, next) => {
 
     project.notesCount = notesCount;
     project.filesCount = filesCount;
-    await project.save();
+
+    // Viewers (non-members viewing a public project) must only receive the
+    // read-only project overview. Never leak the share token, member list,
+    // member emails, or the owner's email address to them.
+    if (req.userRole === 'viewer') {
+      const owner = project.owner;
+      return res.status(200).json({
+        success: true,
+        currentUserRole: req.userRole,
+        currentUserId: req.user._id,
+        project: {
+          _id: project._id,
+          name: project.name,
+          description: project.description,
+          readme: project.readme,
+          isPublic: project.isPublic,
+          owner: owner ? { _id: owner._id, name: owner.name } : undefined,
+          membersCount: project.members?.length || 1,
+          notesCount,
+          filesCount,
+          createdAt: project.createdAt,
+          updatedAt: project.updatedAt,
+        },
+      });
+    }
 
     res.status(200).json({
       success: true,

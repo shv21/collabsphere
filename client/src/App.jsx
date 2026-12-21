@@ -20,14 +20,14 @@ export function App() {
       <AuthProvider>
         <ToastProvider>
           <Routes>
-            {/* Public Standalone Share Route */}
+            {/* Standalone full-screen auth + public share routes */}
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
             <Route path="/share/:shareToken" element={<PublicSharePage />} />
 
-            {/* Application Shell Routes */}
+            {/* Application shell routes */}
             <Route element={<AppLayout />}>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
 
               {/* Protected Routes */}
               <Route

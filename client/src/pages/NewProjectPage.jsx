@@ -1,12 +1,39 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Lock, Globe, Plus } from 'lucide-react';
+import {
+  ArrowLeft,
+  Lock,
+  Globe,
+  Plus,
+  FolderPlus,
+  FileText,
+  Files,
+  Sparkles,
+  ShieldCheck,
+} from 'lucide-react';
 import { Input, Textarea } from '../components/common/Input';
 import { Button } from '../components/common/Button';
 import { Alert } from '../components/common/Alert';
-import { PageHeader } from '../components/common/PageHeader';
 import { useToast } from '../context/ToastContext';
 import { api } from '../services/api';
+
+const HIGHLIGHTS = [
+  {
+    icon: FileText,
+    title: 'Markdown notes',
+    description: 'Capture architecture decisions and API contracts with live preview.',
+  },
+  {
+    icon: Files,
+    title: 'Code & file previews',
+    description: 'Upload source files and images to preview them in one place.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Gemini AI tools',
+    description: 'Generate READMEs and technical documentation from project context.',
+  },
+];
 
 export const NewProjectPage = () => {
   const [name, setName] = useState('');
@@ -25,6 +52,8 @@ export const NewProjectPage = () => {
       errs.name = 'Project name is required';
     } else if (name.trim().length < 3) {
       errs.name = 'Project name must be at least 3 characters';
+    } else if (name.trim().length > 100) {
+      errs.name = 'Project name cannot exceed 100 characters';
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -53,126 +82,182 @@ export const NewProjectPage = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8 w-full animate-fade-in-up">
+    <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10 animate-fade-in-up">
       <Link
         to="/dashboard"
-        className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-100 transition-colors duration-150 mb-6 font-medium"
+        className="mb-6 inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition-colors hover:text-slate-100"
       >
-        <ArrowLeft className="w-3.5 h-3.5" />
+        <ArrowLeft className="h-3.5 w-3.5" />
         Back to Dashboard
       </Link>
 
-      <div className="bg-[#12161f] border border-[#232936] rounded-xl p-6 sm:p-8 shadow-card">
-        <PageHeader
-          eyebrow="New workspace"
-          title="Create New Project"
-          description="Set up a focused workspace for notes, files, and AI-assisted documentation."
-        />
-
-        {serverError && (
-          <Alert variant="danger" className="mb-6">
-            {serverError}
-          </Alert>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <Input
-            label="Project name"
-            id="name"
-            placeholder="e.g. auth-gateway-service or docs-portal"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            error={errors.name}
-            helperText="Use a concise, recognizable technical name"
-            required
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Form card */}
+        <section className="surface-panel relative overflow-hidden lg:col-span-7">
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-indigo-500/[0.08] to-transparent"
+            aria-hidden="true"
           />
-
-          <Textarea
-            label="Project description"
-            id="description"
-            rows={3}
-            placeholder="High-level architecture, purpose, and key engineering objectives..."
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            helperText="Brief summary visible across workspace dashboards"
-          />
-
-          {/* Visibility selection with refined hover and border transitions */}
-          <div className="space-y-2">
-            <label className="text-xs font-medium text-slate-300 select-none">Visibility Setting</label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label
-                className={`flex items-start gap-3 p-3.5 rounded-lg border cursor-pointer transition-all duration-150 ease-out select-none ${
-                  !isPublic
-                    ? 'bg-indigo-950/20 border-indigo-500/50 shadow-subtle'
-                    : 'bg-[#151922] border-[#232936] hover:border-[#384357]'
-                }`}
+          <div className="relative p-6 sm:p-8">
+            <div className="mb-7 flex items-start gap-4">
+              <span
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-indigo-500/25 to-violet-500/10 text-indigo-200 shadow-inner-top"
+                aria-hidden="true"
               >
-                <input
-                  type="radio"
-                  name="visibility"
-                  checked={!isPublic}
-                  onChange={() => setIsPublic(false)}
-                  className="mt-0.5 text-indigo-600 focus:ring-indigo-500/50"
-                />
-                <div>
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-200">
-                    <Lock className="w-3.5 h-3.5 text-slate-400" />
-                    Private Project
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-snug">
-                    Only explicitly added members can view or edit this project.
-                  </p>
-                </div>
-              </label>
-
-              <label
-                className={`flex items-start gap-3 p-3.5 rounded-lg border cursor-pointer transition-all duration-150 ease-out select-none ${
-                  isPublic
-                    ? 'bg-indigo-950/20 border-indigo-500/50 shadow-subtle'
-                    : 'bg-[#151922] border-[#232936] hover:border-[#384357]'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="visibility"
-                  checked={isPublic}
-                  onChange={() => setIsPublic(true)}
-                  className="mt-0.5 text-indigo-600 focus:ring-indigo-500/50"
-                />
-                <div>
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-200">
-                    <Globe className="w-3.5 h-3.5 text-emerald-400" />
-                    Public Project
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-snug">
-                    Allows read-only public sharing via a secure token.
-                  </p>
-                </div>
-              </label>
+                <FolderPlus className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-indigo-300">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-indigo-400 shadow-[0_0_10px_rgba(129,140,248,0.9)]"
+                    aria-hidden="true"
+                  />
+                  New workspace
+                </p>
+                <h1 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.02em] text-slate-50 sm:text-[28px]">
+                  Create a new project
+                </h1>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
+                  Set up a focused workspace for notes, files, and AI-assisted documentation.
+                </p>
+              </div>
             </div>
+
+            {serverError && (
+              <Alert variant="danger" className="mb-6">
+                {serverError}
+              </Alert>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+              <Input
+                label="Project name"
+                id="name"
+                placeholder="e.g. auth-gateway-service"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                }}
+                error={errors.name}
+                helperText="Use a concise, recognizable technical name"
+                required
+                autoFocus
+              />
+
+              <Textarea
+                label="Project description"
+                id="description"
+                rows={3}
+                placeholder="High-level architecture, purpose, and key engineering objectives..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                helperText="Brief summary shown on dashboards and shared overviews"
+              />
+
+              {/* Visibility selection */}
+              <fieldset className="space-y-2">
+                <legend className="text-[13px] font-medium text-slate-300">Visibility</legend>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label
+                    className={`flex cursor-pointer select-none items-start gap-3 rounded-xl border p-4 transition-all duration-150 ${
+                      !isPublic
+                        ? 'border-indigo-400/50 bg-indigo-500/10 shadow-subtle'
+                        : 'border-line bg-ink-900/50 hover:border-line-strong'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="visibility"
+                      checked={!isPublic}
+                      onChange={() => setIsPublic(false)}
+                      className="mt-0.5 h-4 w-4 accent-indigo-500"
+                    />
+                    <span>
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-100">
+                        <Lock className="h-3.5 w-3.5 text-slate-400" />
+                        Private project
+                      </span>
+                      <span className="mt-1 block text-[11px] leading-relaxed text-slate-500">
+                        Only explicitly added members can view or edit this project.
+                      </span>
+                    </span>
+                  </label>
+
+                  <label
+                    className={`flex cursor-pointer select-none items-start gap-3 rounded-xl border p-4 transition-all duration-150 ${
+                      isPublic
+                        ? 'border-indigo-400/50 bg-indigo-500/10 shadow-subtle'
+                        : 'border-line bg-ink-900/50 hover:border-line-strong'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="visibility"
+                      checked={isPublic}
+                      onChange={() => setIsPublic(true)}
+                      className="mt-0.5 h-4 w-4 accent-indigo-500"
+                    />
+                    <span>
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-100">
+                        <Globe className="h-3.5 w-3.5 text-emerald-300" />
+                        Public project
+                      </span>
+                      <span className="mt-1 block text-[11px] leading-relaxed text-slate-500">
+                        Read-only public sharing via a secure token link.
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div className="flex flex-col-reverse gap-2 border-t border-line/80 pt-5 sm:flex-row sm:items-center sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  onClick={() => navigate('/dashboard')}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" size="md" isLoading={loading} icon={Plus}>
+                  Create Project
+                </Button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        {/* Highlights */}
+        <aside className="space-y-4 lg:col-span-5">
+          <div className="surface-panel p-5 sm:p-6">
+            <h2 className="text-sm font-semibold text-slate-100">What you get</h2>
+            <ul className="mt-4 space-y-4">
+              {HIGHLIGHTS.map(({ icon: Icon, title, description }) => (
+                <li key={title} className="flex items-start gap-3">
+                  <span
+                    className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong/80 bg-ink-900/70 text-indigo-300 shadow-inner-top"
+                    aria-hidden="true"
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-semibold text-slate-100">{title}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{description}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#1f2532]">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/dashboard')}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              isLoading={loading}
-              icon={Plus}
-            >
-              Create Project
-            </Button>
+          <div className="rounded-2xl border border-line/80 bg-ink-850/50 p-4">
+            <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400/80" />
+              You can change visibility and manage collaborators at any time from the project
+              workspace.
+            </p>
           </div>
-        </form>
+        </aside>
       </div>
     </div>
   );
