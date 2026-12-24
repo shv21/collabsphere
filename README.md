@@ -214,6 +214,11 @@ cd server
 npm test
 ```
 
+Or from the repository root:
+```bash
+npm test
+```
+
 ---
 
 ## 8. API Overview
